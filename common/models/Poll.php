@@ -1618,6 +1618,10 @@ class Poll extends ActiveRecord
             '@options_list' => 'HTML-список варіантів з голосами та відсотками.',
             '@options_list_men' => 'HTML-список результатів голосування чоловіків за варіантами відповіді.',
             '@options_list_women' => 'HTML-список результатів голосування жінок за варіантами відповіді.',
+            '@option_title' => 'Назва відповіді в рядку <tr data-poll-option-row="1">. Сайт повторює цей рядок для кожної відповіді.',
+            '@option_women_percent' => 'Відсоток серед голосів жінок у рядку таблиці, разом із %. Без голосів: риска.',
+            '@option_men_percent' => 'Відсоток серед голосів чоловіків у рядку таблиці, разом із %. Без голосів: риска.',
+            '@option_region_percent' => 'Відсоток серед голосів найактивнішого регіону у рядку таблиці, разом із %. Без голосів: риска.',
             '@options_list_most_active_region' => 'HTML-список результатів за варіантами відповіді в регіоні з найбільшою кількістю голосів. За рівної кількості регіон обирається за абеткою.',
             '@most_popular_title' => 'Назва найпопулярнішого варіанта відповіді.',
             '@most_popular_votes' => 'Кількість голосів за найпопулярніший варіант.',
@@ -1882,6 +1886,36 @@ class Poll extends ActiveRecord
         return $this->renderFilteredOptionsList($rows);
     }
 
+    /** Повторює редагований HTML-рядок для кожної відповіді, зберігаючи порядок стовпців. */
+    private function getOptionsSampleRowsReplacements(array $templates, ?array $region, array $replacements): array
+    {
+        $options = $this->pollOptions;
+        $groups = [
+            '@option_women_percent' => $options ? $this->getChartData(User::SEX_WOMAN) : [],
+            '@option_men_percent' => $options ? $this->getChartData(User::SEX_MAN) : [],
+            '@option_region_percent' => $options && $region
+                ? $this->getChartData(0, 0, (int) $region['country_id'], 0, (int) $region['id']) : [],
+        ];
+        $totals = array_map(static function ($rows) {
+            return array_sum(array_column($rows, 'value'));
+        }, $groups);
+        $result = [];
+        foreach (array_unique($templates) as $template) {
+            $html = '';
+            // getChartData використовує ту саму колекцію pollOptions і її ключі.
+            foreach ($options as $index => $option) {
+                $values = ['@option_title' => Html::encode($option->title)];
+                foreach ($groups as $token => $rows) {
+                    $values[$token] = $totals[$token] > 0
+                        ? number_format($rows[$index]['percent'], 1) . '%' : '-';
+                }
+                $html .= strtr($template, $values + $replacements);
+            }
+            $result[$template] = $html;
+        }
+        return $result;
+    }
+
     /** Спільне оформлення відфільтрованого списку відповідей. */
     private function renderFilteredOptionsList(array $rows): string
     {
@@ -2033,8 +2067,14 @@ class Poll extends ActiveRecord
         }
         $hasMostActiveRegionName = strpos($template, '@most_active_region') !== false;
         $hasMostActiveRegionList = strpos($template, '@options_list_most_active_region') !== false;
-        if ($hasMostActiveRegionName || $hasMostActiveRegionList) {
+        // Позначка є звичайним HTML-атрибутом, тому не створює текст поза таблицею в редакторі.
+        preg_match_all('~<tr\b[^>]*\sdata-poll-option-row\s*=\s*(["\'])1\1[^>]*>.*?</tr\s*>~is', $template, $sampleRows);
+        $hasSamplesTable = !empty($sampleRows[0]);
+        if ($hasMostActiveRegionName || $hasMostActiveRegionList || $hasSamplesTable) {
             $region = $this->getMostActiveRegion();
+            if ($hasSamplesTable) {
+                $sampleRegion = $region;
+            }
             if ($hasMostActiveRegionName) {
                 $replacements['@most_active_region'] = Html::encode($region ? $region['name'] : Yii::t('poll', 'Недостатньо даних'));
             }
@@ -2051,6 +2091,9 @@ class Poll extends ActiveRecord
             $replacements['@options_list_women'] = $this->getOptionsListForSex(User::SEX_WOMAN);
         }
 
+        if ($hasSamplesTable) {
+            $replacements += $this->getOptionsSampleRowsReplacements($sampleRows[0], $sampleRegion, $replacements);
+        }
         return $replacements;
     }
 

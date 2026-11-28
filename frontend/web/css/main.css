@@ -4267,3 +4267,17 @@ a.btn_read_next_var span {
         font-size: 14px;
     }
 }
+
+/* Таблиця вибірок: кольори й відступи успадковуємо від Bootstrap. */
+.poll-samples > .table { table-layout: fixed; min-width: 480px; margin-bottom: 0; }
+.poll-samples > .table > thead > tr > th:first-child { width: 46%; }
+.table-responsive.poll-samples > .table > thead > tr > th,
+.table-responsive.poll-samples > .table > tbody > tr > th,
+.table-responsive.poll-samples > .table > tbody > tr > td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+.poll-samples > .table > tbody > tr > th { font-weight: normal; }
+.poll-samples > .table > thead > tr > th:not(:first-child),
+.poll-samples > .table > tbody > tr > td { text-align: center; }

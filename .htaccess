@@ -5,6 +5,14 @@
 # Options FollowSymLinks
 AddDefaultCharset utf-8
 
+# Для WOFF задаємо той самий термін кешу, який сервер уже дає TTF.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType application/font-woff "access plus 7 days"
+    ExpiresByType font/woff "access plus 7 days"
+    ExpiresByType font/woff2 "access plus 7 days"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

@@ -1622,6 +1622,9 @@ class Poll extends ActiveRecord
             '@option_women_percent' => 'Відсоток серед голосів жінок у рядку таблиці, разом із %. Без голосів: риска.',
             '@option_men_percent' => 'Відсоток серед голосів чоловіків у рядку таблиці, разом із %. Без голосів: риска.',
             '@option_region_percent' => 'Відсоток серед голосів найактивнішого регіону у рядку таблиці, разом із %. Без голосів: риска.',
+            '@sample_women_votes' => 'Загальна кількість голосів у жіночій вибірці, від якої рахуються відсотки таблиці.',
+            '@sample_men_votes' => 'Загальна кількість голосів у чоловічій вибірці, від якої рахуються відсотки таблиці.',
+            '@sample_region_votes' => 'Загальна кількість голосів у вибірці найактивнішого регіону. Якщо регіон не визначено: риска.',
             '@options_list_most_active_region' => 'HTML-список результатів за варіантами відповіді в регіоні з найбільшою кількістю голосів. За рівної кількості регіон обирається за абеткою.',
             '@most_popular_title' => 'Назва найпопулярнішого варіанта відповіді.',
             '@most_popular_votes' => 'Кількість голосів за найпопулярніший варіант.',
@@ -1899,7 +1902,13 @@ class Poll extends ActiveRecord
         $totals = array_map(static function ($rows) {
             return array_sum(array_column($rows, 'value'));
         }, $groups);
-        $result = [];
+        // Використовуємо ті самі суми, що є знаменниками відсотків, без додаткових запитів.
+        $result = [
+            '@sample_women_votes' => (string) $totals['@option_women_percent'],
+            '@sample_men_votes' => (string) $totals['@option_men_percent'],
+            '@sample_region_votes' => $region ? (string) $totals['@option_region_percent'] : '-',
+        ];
+        $replacements = $result + $replacements;
         foreach (array_unique($templates) as $template) {
             $html = '';
             // getChartData використовує ту саму колекцію pollOptions і її ключі.
@@ -2070,9 +2079,12 @@ class Poll extends ActiveRecord
         // Позначка є звичайним HTML-атрибутом, тому не створює текст поза таблицею в редакторі.
         preg_match_all('~<tr\b[^>]*\sdata-poll-option-row\s*=\s*(["\'])1\1[^>]*>.*?</tr\s*>~is', $template, $sampleRows);
         $hasSamplesTable = !empty($sampleRows[0]);
-        if ($hasMostActiveRegionName || $hasMostActiveRegionList || $hasSamplesTable) {
+        $hasSampleTotals = strpos($template, '@sample_women_votes') !== false
+            || strpos($template, '@sample_men_votes') !== false
+            || strpos($template, '@sample_region_votes') !== false;
+        if ($hasMostActiveRegionName || $hasMostActiveRegionList || $hasSamplesTable || $hasSampleTotals) {
             $region = $this->getMostActiveRegion();
-            if ($hasSamplesTable) {
+            if ($hasSamplesTable || $hasSampleTotals) {
                 $sampleRegion = $region;
             }
             if ($hasMostActiveRegionName) {
@@ -2091,7 +2103,7 @@ class Poll extends ActiveRecord
             $replacements['@options_list_women'] = $this->getOptionsListForSex(User::SEX_WOMAN);
         }
 
-        if ($hasSamplesTable) {
+        if ($hasSamplesTable || $hasSampleTotals) {
             $replacements += $this->getOptionsSampleRowsReplacements($sampleRows[0], $sampleRegion, $replacements);
         }
         return $replacements;

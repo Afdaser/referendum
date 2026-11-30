@@ -5,6 +5,7 @@ namespace common\models\search;
 use Yii;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\data\ArrayDataProvider;
 use common\models\Poll;
 use common\models\PollVoteCount;
 
@@ -209,7 +210,7 @@ class PollSearch extends Poll
         if (!$this->validate()) {
             // uncomment the following line if you do not want to return any records when validation fails
             // $query->where('0=1');
-            return $dataProvider;
+            return $this->applyDescriptionLengthSort($dataProvider);
         }
 
         // grid filtering conditions
@@ -249,7 +250,30 @@ class PollSearch extends Poll
             $query->andFilterWhere(['pvc.vote_count' => $this->voteCount]);
         }
 
-        return $dataProvider;
+        return $this->applyDescriptionLengthSort($dataProvider);
+    }
+
+    /** Сортує за тією самою довжиною без HTML, яку показує адмінська таблиця. */
+    private function applyDescriptionLengthSort(ActiveDataProvider $provider)
+    {
+        $sort = $provider->getSort();
+        if (!isset($sort->getAttributeOrders()['describe'])) {
+            return $provider;
+        }
+
+        // strip_tags у PHP дає точний збіг із показаним числом, незалежно від версії SQL.
+        // Сортуємо всю відфільтровану вибірку перед пагінацією, а однакові довжини впорядковуємо за ID.
+        $sort = clone $sort;
+        $sort->attributes['describe'] = [
+            'asc' => ['describeLength' => SORT_ASC, 'id' => SORT_ASC],
+            'desc' => ['describeLength' => SORT_DESC, 'id' => SORT_ASC],
+        ];
+        return new ArrayDataProvider([
+            'allModels' => $provider->query->all(),
+            'key' => 'id',
+            'sort' => $sort,
+            'pagination' => $provider->getPagination(),
+        ]);
     }
 
     /**

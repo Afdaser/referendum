@@ -56,7 +56,7 @@ CSS);
                 'attribute' => 'describe',
                 'label' => Yii::t('app', 'Describe length'),
                 'value' => function ($model) {
-                    return strlen( strip_tags($model->describe));
+                    return $model->describeLength;
                 }
             ],
             [

@@ -1514,6 +1514,12 @@ class Poll extends ActiveRecord
         return $query->count();
     }
 
+    /** Кількість символів опису без HTML; спільна для показу й сортування в адмінці. */
+    public function getDescribeLength(): int
+    {
+        return mb_strlen(strip_tags((string) $this->describe), 'UTF-8');
+    }
+
     /**
      * Повертає користувацькі мета-налаштування (title, description, H1) для сторінки опитування.
      */

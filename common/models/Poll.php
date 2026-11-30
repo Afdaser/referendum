@@ -1517,7 +1517,9 @@ class Poll extends ActiveRecord
     /** Кількість символів опису без HTML; спільна для показу й сортування в адмінці. */
     public function getDescribeLength(): int
     {
-        return mb_strlen(strip_tags((string) $this->describe), 'UTF-8');
+        // Декодуємо після видалення тегів, щоб видимий текст на кшталт &lt;word&gt; не зник.
+        $text = html_entity_decode(strip_tags((string) $this->describe), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return mb_strlen($text, 'UTF-8');
     }
 
     /**

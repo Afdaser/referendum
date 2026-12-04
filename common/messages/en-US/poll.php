@@ -1,6 +1,18 @@
 <?php
 
 return array(
+        'Січень' => 'January',
+        'Лютий' => 'February',
+        'Березень' => 'March',
+        'Квітень' => 'April',
+        'Травень' => 'May',
+        'Червень' => 'June',
+        'Липень' => 'July',
+        'Серпень' => 'August',
+        'Вересень' => 'September',
+        'Жовтень' => 'October',
+        'Листопад' => 'November',
+        'Грудень' => 'December',
         'Недостатньо даних' => 'Insufficient data',
         'Регіон' => 'State / region',
         'Зареєструйтеся, щоб не повторювати ці кроки.' => 'Register to skip these steps next time.',

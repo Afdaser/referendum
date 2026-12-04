@@ -1577,6 +1577,8 @@ class Poll extends ActiveRecord
             '@voted_ages' => 'Вікові групи учасників голосування через кому; якщо вік невідомий — повідомлення про брак даних.',
             '@votes_last_month' => 'Кількість голосів за минулий календарний місяць.',
             '@votes_this_month' => 'Кількість голосів за цей місяць.',
+            '@month' => 'Поточний місяць і рік мовою сторінки, наприклад: Грудень 2026.',
+            '@pmonth' => 'Попередній місяць і рік мовою сторінки, наприклад: Листопад 2026.',
             '@votes_this_year' => 'Кількість голосів за цей рік.',
             '@votes_previous_year' => 'Кількість голосів за минулий рік.',
             '@comments' => 'Кількість коментарів.',
@@ -1608,6 +1610,8 @@ class Poll extends ActiveRecord
             '@votes_total' => 'Загальна кількість голосів.',
             '@votes_last_month' => 'Кількість голосів за минулий календарний місяць.',
             '@votes_this_month' => 'Кількість голосів за цей місяць.',
+            '@month' => 'Поточний місяць і рік мовою сторінки, наприклад: Грудень 2026.',
+            '@pmonth' => 'Попередній місяць і рік мовою сторінки, наприклад: Листопад 2026.',
             '@votes_this_year' => 'Кількість голосів за цей рік.',
             '@votes_previous_year' => 'Кількість голосів за минулий рік.',
             '@votes_registered' => 'Кількість голосів від зареєстрованих користувачів.',
@@ -1796,12 +1800,27 @@ class Poll extends ActiveRecord
     }
 
 
+    /** Назва календарного місяця в тому самому часовому поясі, що й підрахунок голосів. */
+    private function getVoteMonthLabel(bool $previous = false): string
+    {
+        $month = new \DateTimeImmutable('first day of this month midnight');
+        if ($previous) {
+            $month = $month->modify('-1 month');
+        }
+        $names = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+            'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+        // Норвезький каталог перекладів у проєкті використовує код no-NO.
+        $language = Yii::$app->language === 'nb-NO' ? 'no-NO' : Yii::$app->language;
+        return Yii::t('poll', $names[(int) $month->format('n') - 1], [], $language)
+            . ' ' . $month->format('Y');
+    }
+
     /** Count all calendar periods in one aggregate per vote table. */
     private function getStaticPeriodVotes(): array
     {
         $thisMonthStart = date('Y-m-01 00:00:00');
         $lastMonthStart = date('Y-m-01 00:00:00', strtotime('first day of previous month'));
-        $nextMonthStart = date('Y-m-01 00:00:00', strtotime('+1 month'));
+        $nextMonthStart = date('Y-m-01 00:00:00', strtotime('+1 month', strtotime($thisMonthStart)));
         $thisYearStart = date('Y-01-01 00:00:00');
         $nextYearStart = date('Y-01-01 00:00:00', strtotime('+1 year'));
         $previousYearStart = date('Y-01-01 00:00:00', strtotime('-1 year'));
@@ -1988,6 +2007,8 @@ class Poll extends ActiveRecord
             if (isset($periodTokens[$token])) {
                 $periodVotes = $periodVotes ?? $this->getStaticPeriodVotes();
                 $value = $periodVotes[$periodTokens[$token]];
+            } elseif ($token === '@month' || $token === '@pmonth') {
+                $value = $this->getVoteMonthLabel($token === '@pmonth');
             } elseif (isset($dateFormats[$token])) {
                 $timestamp = $this->date_add ? strtotime($this->date_add) : null;
                 $value = $timestamp ? date($dateFormats[$token], $timestamp) : '';
@@ -2074,6 +2095,11 @@ class Poll extends ActiveRecord
             '@most_popular_percent' => $mostPopular ? number_format($mostPopular['percent'], 1) : '',
         ];
 
+        foreach (['@month' => false, '@pmonth' => true] as $token => $previous) {
+            if (strpos($template, $token) !== false) {
+                $replacements[$token] = Html::encode($this->getVoteMonthLabel($previous));
+            }
+        }
         if (strpos($template, '@voted_ages') !== false) {
             $replacements['@voted_ages'] = Html::encode($this->getVotedAgesText());
         }

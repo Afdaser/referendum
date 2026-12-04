@@ -387,7 +387,7 @@ a.logo, div.logo {
 }
 .search_input:hover ~ .search_btn,
 .search_input:focus ~ .search_btn {
-    background: url(/img/layout/search_icon_hover.png);
+    background-image: url(/img/layout/search_icon_hover.png);
 }
 .sub_header_slider_b {
     height: 81px;

@@ -4,6 +4,18 @@
 
 
 return array(
+        'Січень' => 'January',
+        'Лютий' => 'February',
+        'Березень' => 'March',
+        'Квітень' => 'April',
+        'Травень' => 'May',
+        'Червень' => 'June',
+        'Липень' => 'July',
+        'Серпень' => 'August',
+        'Вересень' => 'September',
+        'Жовтень' => 'October',
+        'Листопад' => 'November',
+        'Грудень' => 'December',
         'Недостатньо даних' => 'Insufficient data',
         'У якому регіоні ви проживаєте?' => 'Which region do you live in?',
         'Країна: Нова Зеландія' => 'Country: New Zealand',

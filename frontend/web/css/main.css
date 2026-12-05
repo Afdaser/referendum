@@ -4301,16 +4301,13 @@ a.btn_read_next_var span {
 .change-vote-button { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: #055c2b; font: inherit; font-size: 15px; cursor: pointer; }
 .change-vote-button:hover, .change-vote-button:focus { color: #3ac469; }
 .change-vote-button .fa { margin-right: 4px; }
-.poll-change-vote { padding: 0 20px; }
-.poll-change-vote form { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 4px 0 16px; padding: 16px; border: 1px solid #c7dece; border-radius: 12px; background: #f8fcf9; }
-.poll-reset-description { flex: 1 1 230px; }
-.poll-reset-description p { margin: 4px 0 0; }
-.poll-reset-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.poll-reset-confirm, .poll-reset-cancel { min-height: 44px; padding: 10px 16px; border: 1px solid #c7dece; border-radius: 10px; background: #fff; color: #055c2b; font: inherit; cursor: pointer; }
-.poll-reset-confirm { font-weight: bold; }
-.poll-reset-confirm:hover, .poll-reset-confirm:focus { background: #e4efe9; }
-.poll-reset-cancel { background: transparent; border-color: transparent; }
+/* Обидва написи займають одне місце, тому підтвердження не зсуває кнопку. */
+.vote-reset-form { margin: 0; }
+.vote-reset-labels { display: inline-grid; vertical-align: middle; }
+.vote-reset-labels > span { grid-area: 1 / 1; }
+.vote-reset-confirm { visibility: hidden; }
+.vote-reset-form.is-confirming .vote-reset-initial { visibility: hidden; }
+.vote-reset-form.is-confirming .vote-reset-confirm { visibility: visible; }
 @media (max-width: 400px) {
     .title_show_voice--revote { gap: 4px 10px; padding-left: 12px; padding-right: 12px; }
-    .poll-change-vote { padding: 0 12px; }
 }

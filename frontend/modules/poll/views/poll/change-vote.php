@@ -3,18 +3,19 @@ use yii\helpers\Html;
 use frontend\helpers\Url;
 /** @var common\models\Poll $poll */
 /** @var common\models\PollVote $changeableVote */
+$this->registerJsFile('@web/js/vote-reset.js', [
+    'depends' => [\frontend\assets\AppAsset::class], 'appendTimestamp' => true,
+]);
 ?>
-<div id="change-vote-<?= (int) $poll->id ?>" class="collapse poll-change-vote">
-    <form method="post" action="<?= Url::toRoute(['/poll/poll/change-vote', 'id' => $poll->id]) ?>">
-        <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
-        <?= Html::hiddenInput('vote_id', (int) $changeableVote->id) ?>
-        <div class="poll-reset-description">
-            <strong><?= Html::encode(Yii::t('poll', 'Скинути ваш голос?')) ?></strong>
-            <p><?= Html::encode(Yii::t('poll', 'Попередню відповідь і дані її вибірки буде видалено. Ви зможете проголосувати знову.')) ?></p>
-        </div>
-        <div class="poll-reset-actions">
-            <button type="submit" name="confirm" value="1" class="poll-reset-confirm"><?= Html::encode(Yii::t('poll', 'Підтвердити')) ?></button>
-            <button type="button" class="poll-reset-cancel" data-toggle="collapse" data-target="#change-vote-<?= (int) $poll->id ?>"><?= Html::encode(Yii::t('poll', 'Скасувати зміну')) ?></button>
-        </div>
-    </form>
-</div>
+<form class="vote-reset-form" method="post" action="<?= Url::toRoute(['/poll/poll/change-vote', 'id' => $poll->id]) ?>">
+    <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
+    <?= Html::hiddenInput('vote_id', (int) $changeableVote->id) ?>
+    <?= Html::hiddenInput('confirm', '0') ?>
+    <button type="submit" class="change-vote-button" disabled>
+        <i class="fa fa-undo" aria-hidden="true"></i>
+        <span class="vote-reset-labels">
+            <span class="vote-reset-initial"><?= Html::encode(Yii::t('poll', 'Змінити відповідь')) ?></span>
+            <span class="vote-reset-confirm"><?= Html::encode(Yii::t('poll', 'Підтвердити')) ?></span>
+        </span>
+    </button>
+</form>

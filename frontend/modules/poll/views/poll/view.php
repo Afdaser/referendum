@@ -173,7 +173,7 @@ JS
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
                             <?php if ($showChangeVote): ?>
-                                <button type="button" class="btn btn-default change-vote-button" data-toggle="collapse"
+                                <button type="button" class="change-vote-button" data-toggle="collapse"
                                         data-target="#change-vote-<?= (int) $poll->id ?>" aria-controls="change-vote-<?= (int) $poll->id ?>" aria-expanded="false">
                                     <i class="fa fa-undo" aria-hidden="true"></i> <?= Html::encode(Yii::t('poll', 'Змінити відповідь')) ?>
                                 </button>

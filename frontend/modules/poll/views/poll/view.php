@@ -173,10 +173,7 @@ JS
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
                             <?php if ($showChangeVote): ?>
-                                <button type="button" class="change-vote-button" data-toggle="collapse"
-                                        data-target="#change-vote-<?= (int) $poll->id ?>" aria-controls="change-vote-<?= (int) $poll->id ?>" aria-expanded="false">
-                                    <i class="fa fa-undo" aria-hidden="true"></i> <?= Html::encode(Yii::t('poll', 'Змінити відповідь')) ?>
-                                </button>
+                                <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
                             <?php endif; ?>
                             <span class="right_clear_btn">
                                 <button type="button" class="clear_btn" aria-label="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>" title="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>">
@@ -185,9 +182,6 @@ JS
                                 </button>
                             </span>
                         </div>
-                        <?php if ($showChangeVote): ?>
-                            <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
-                        <?php endif; ?>
                         <div class="for_collapsing collapse">
                             <div class="select_blocks select_blocks--with-region">
                                 <label class="item_show">

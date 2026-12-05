@@ -9,16 +9,34 @@ use yii\web\Cookie;
 /** Підтвердження права змінювати власний голос без довіри до IP чи ID з форми. */
 class VoteChange
 {
-    public static function cookieName(int $pollId): string
+    private const COOKIE_NAME = 'poll_vote_browser';
+
+    private static function browserToken(): ?string
     {
-        return 'poll_vote_receipt_' . $pollId;
+        $token = Yii::$app->request->cookies->getValue(self::COOKIE_NAME);
+        return is_string($token) && preg_match('/^[A-Za-z0-9_-]{48}$/D', $token) ? $token : null;
     }
 
-    public static function rememberGuestVote(PollVote $vote, string $token): void
+    /** Один ключ браузера для всіх опитувань; у голосах зберігаємо лише його хеш. */
+    public static function tokenForNewGuestVote(): string
+    {
+        $token = self::browserToken();
+        if ($token === null) {
+            // Сесія узгоджує ключ для одночасних перших голосувань до отримання cookie.
+            $token = Yii::$app->session->get(self::COOKIE_NAME);
+            if (!is_string($token) || !preg_match('/^[A-Za-z0-9_-]{48}$/D', $token)) {
+                $token = Yii::$app->security->generateRandomString(48);
+            }
+        }
+        Yii::$app->session->set(self::COOKIE_NAME, $token);
+        return $token;
+    }
+
+    public static function rememberGuestVote(string $token): void
     {
         Yii::$app->response->cookies->add(new Cookie([
-            'name' => self::cookieName((int) $vote->poll_id),
-            'value' => $vote->id . '.' . $token,
+            'name' => self::COOKIE_NAME,
+            'value' => $token,
             'expire' => time() + 365 * 86400,
             'httpOnly' => true,
             'secure' => Yii::$app->request->isSecureConnection,
@@ -37,12 +55,13 @@ class VoteChange
                 'registered_lock_key' => Yii::$app->user->id,
             ])->one();
         }
-        $receipt = Yii::$app->request->cookies->getValue(self::cookieName((int) $poll->id));
-        if (!is_string($receipt) || !preg_match('/^(\d+)\.([A-Za-z0-9_-]{48})$/D', $receipt, $parts)) {
+        $token = self::browserToken();
+        if ($token === null) {
             return null;
         }
-        $vote = PollVote::findOne(['id' => $parts[1], 'poll_id' => (int) $poll->id, 'is_guest' => 1]);
-        return $vote && $vote->change_token_hash
-            && hash_equals($vote->change_token_hash, hash('sha256', $parts[2])) ? $vote : null;
+        return PollVote::findOne([
+            'poll_id' => (int) $poll->id, 'is_guest' => 1,
+            'change_token_hash' => hash('sha256', $token),
+        ]);
     }
 }

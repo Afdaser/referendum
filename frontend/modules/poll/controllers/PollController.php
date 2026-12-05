@@ -416,7 +416,7 @@ class PollController extends \yii\web\Controller
         $this->redirect(['view','id'=>$option->poll_id]);
 //        return $this->render('vote');
     }
-    /** Оновлює лише власний голос; дата, вибірка та загальна кількість зберігаються. */
+    /** Після явного підтвердження видаляє голос разом із даними гостьової вибірки. */
     public function actionChangeVote($id)
     {
         $request = Yii::$app->request;
@@ -431,30 +431,33 @@ class PollController extends \yii\web\Controller
         if (!$vote || (!Yii::$app->user->isGuest && !$poll->isActual())) {
             throw new \yii\web\ForbiddenHttpException(Yii::t('poll', 'Не вдалося підтвердити, що це ваш голос.'));
         }
-        $optionId = $request->post('option');
-        $oldOptionId = $request->post('previous_option');
-        if (!is_scalar($optionId) || !is_scalar($oldOptionId)
-            || !ctype_digit((string) $optionId) || !ctype_digit((string) $oldOptionId)) {
-            throw new BadRequestHttpException();
+        $expected = $request->post('vote_id');
+        if ($request->post('confirm') !== '1' || !is_scalar($expected)
+            || !ctype_digit((string) $expected) || (int) $expected !== (int) $vote->id) {
+            throw new BadRequestHttpException(Yii::t('poll', 'Голос уже змінено. Оновіть сторінку та перевірте відповідь.'));
         }
-        $option = PollOption::findOne(['id' => (int) $optionId, 'poll_id' => $poll->id,
-            'status' => PollOption::OPTION_STATUS_PUBLISHED]);
-        if (!$option) {
-            throw new BadRequestHttpException(Yii::t('poll', 'Оберіть доступний варіант відповіді.'));
-        }
-        $condition = ['id' => $vote->id, 'poll_id' => $poll->id, 'option_id' => (int) $oldOptionId,
-            'is_guest' => (int) $vote->is_guest];
+        $condition = ['poll_id' => (int) $poll->id, 'is_guest' => (int) $vote->is_guest];
         if ($vote->is_guest) {
-            $condition['change_token_hash'] = $vote->change_token_hash;
+            $condition['id'] = (int) $vote->id;
         } else {
             $condition['user_id'] = Yii::$app->user->id;
+            // Забираємо також історичні дублікати цього акаунта, але не майбутній новий голос.
+            $condition['id'] = PollVote::find()->select('id')->where($condition)->column();
+            if (!in_array((int) $expected, array_map('intval', $condition['id']), true)) {
+                return $this->redirect(['view', 'id' => $poll->id, '#' => 'poll-options']);
+            }
         }
-        // Умова зі старим варіантом захищає від застарілих форм і паралельних змін.
-        $updated = PollVote::updateAll(['option_id' => (int) $optionId], $condition);
-        $unchanged = (int) $vote->option_id === (int) $optionId
-            && (int) $oldOptionId === (int) $optionId && PollVote::find()->where($condition)->exists();
-        Yii::$app->session->setFlash('voteChangeMessage', Yii::t('poll', $updated || $unchanged
-            ? 'Вашу відповідь збережено.' : 'Голос уже змінено. Оновіть сторінку та перевірте відповідь.'));
+        PollVote::deleteAll($condition);
+        if (Yii::$app->user->isGuest) {
+            VoteChange::forgetGuestVote((int) $poll->id);
+            $sessionKey = self::GUEST_SAMPLE_SESSION_PREFIX . $poll->id;
+            Yii::$app->session->remove($sessionKey);
+            Yii::$app->session->remove($sessionKey . ':step');
+            Yii::$app->session->remove('guest-vote-sample:' . $poll->id);
+            Yii::$app->session->remove('guest-vote-sample:' . $poll->id . ':step');
+            Yii::$app->session->removeFlash('guestSampleError');
+        }
+        Yii::$app->session->setFlash('voteChangeMessage', Yii::t('poll', 'Попередній голос видалено. Проголосуйте ще раз.'));
         return $this->redirect(['view', 'id' => $poll->id, '#' => 'poll-options']);
     }
 
@@ -467,6 +470,7 @@ class PollController extends \yii\web\Controller
             return $this->redirect(['view', 'id' => (int) $id, '#' => 'poll-options']);
         }
 
+        VoteChange::rememberGuestVote((int) $id, (int) $vote->id);
         $sessionKey = self::GUEST_SAMPLE_SESSION_PREFIX . (int) $id;
         // Skipping ends the entire optional sample, even from a previous step.
         if ($request->post('skip') === '1') {

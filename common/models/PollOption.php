@@ -292,8 +292,6 @@ class PollOption extends ActiveRecord
 
         $vote = new PollVote();
         $vote->is_guest = 1;
-        $changeToken = \common\helpers\VoteChange::tokenForNewGuestVote();
-        $vote->change_token_hash = hash('sha256', $changeToken);
         $vote->option_id = $this->id;
         $vote->poll_id = (int) $this->poll_id;
         // Для сумісності з історичним полем user_ip зберігаємо лише IPv4 як int.
@@ -305,7 +303,7 @@ class PollOption extends ActiveRecord
         try {
             if($vote->save()){
                 $this->createdGuestVoteId = (int) $vote->id;
-                \common\helpers\VoteChange::rememberGuestVote($changeToken);
+                \common\helpers\VoteChange::rememberGuestVote((int) $vote->poll_id, (int) $vote->id);
                 $result = true;
             }
         } catch (IntegrityException $e) {

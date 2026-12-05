@@ -9,6 +9,8 @@ use yii\web\Response;
 use yii\helpers\Html;
 
 use common\models\Poll;
+use common\models\PollVote;
+use common\helpers\VoteChange;
 use common\models\PollOption;
 use common\models\PollComment;
 use common\models\OptionGuestVote;
@@ -40,7 +42,7 @@ class PollController extends \yii\web\Controller
     {
         return array(
             array('allow',
-                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote','guest-sample','captcha','addComment'),
+                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote','change-vote','guest-sample','captcha','addComment'),
                 'users'=>array('*'),
             ),
             array('allow',
@@ -207,6 +209,8 @@ class PollController extends \yii\web\Controller
 //		var_dump($poll->describe);
         return $this->render('view', [
             'poll'=>$poll,
+            'changeableVote' => !$guestSamplePending && (Yii::$app->user->isGuest || $poll->isActual())
+                ? VoteChange::ownedVote($poll) : null,
             'guestSamplePending' => $guestSamplePending,
             'guestSampleStep' => $this->getGuestSampleStep($poll->id),
             'guestSampleTotalSteps' => $pendingGuestVote ? $pendingGuestVote->sampleStepCount : 2,
@@ -412,6 +416,48 @@ class PollController extends \yii\web\Controller
         $this->redirect(['view','id'=>$option->poll_id]);
 //        return $this->render('vote');
     }
+    /** Оновлює лише власний голос; дата, вибірка та загальна кількість зберігаються. */
+    public function actionChangeVote($id)
+    {
+        $request = Yii::$app->request;
+        if (!$request->isPost) {
+            throw new \yii\web\MethodNotAllowedHttpException();
+        }
+        $poll = Poll::find()->where(['id' => (int) $id])->published()->one();
+        if (!$poll) {
+            throw new NotFoundHttpException();
+        }
+        $vote = VoteChange::ownedVote($poll);
+        if (!$vote || (!Yii::$app->user->isGuest && !$poll->isActual())) {
+            throw new \yii\web\ForbiddenHttpException(Yii::t('poll', 'Не вдалося підтвердити, що це ваш голос.'));
+        }
+        $optionId = $request->post('option');
+        $oldOptionId = $request->post('previous_option');
+        if (!is_scalar($optionId) || !is_scalar($oldOptionId)
+            || !ctype_digit((string) $optionId) || !ctype_digit((string) $oldOptionId)) {
+            throw new BadRequestHttpException();
+        }
+        $option = PollOption::findOne(['id' => (int) $optionId, 'poll_id' => $poll->id,
+            'status' => PollOption::OPTION_STATUS_PUBLISHED]);
+        if (!$option) {
+            throw new BadRequestHttpException(Yii::t('poll', 'Оберіть доступний варіант відповіді.'));
+        }
+        $condition = ['id' => $vote->id, 'poll_id' => $poll->id, 'option_id' => (int) $oldOptionId,
+            'is_guest' => (int) $vote->is_guest];
+        if ($vote->is_guest) {
+            $condition['change_token_hash'] = $vote->change_token_hash;
+        } else {
+            $condition['user_id'] = Yii::$app->user->id;
+        }
+        // Умова зі старим варіантом захищає від застарілих форм і паралельних змін.
+        $updated = PollVote::updateAll(['option_id' => (int) $optionId], $condition);
+        $unchanged = (int) $vote->option_id === (int) $optionId
+            && (int) $oldOptionId === (int) $optionId && PollVote::find()->where($condition)->exists();
+        Yii::$app->session->setFlash('voteChangeMessage', Yii::t('poll', $updated || $unchanged
+            ? 'Вашу відповідь збережено.' : 'Голос уже змінено. Оновіть сторінку та перевірте відповідь.'));
+        return $this->redirect(['view', 'id' => $poll->id, '#' => 'poll-options']);
+    }
+
     /** Complete the optional sample without creating or changing the selected vote. */
     public function actionGuestSample($id)
     {

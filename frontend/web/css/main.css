@@ -4291,3 +4291,20 @@ a.btn_read_next_var span {
     background-color: #e4efe9;
     font-weight: bold;
 }
+
+/* Кнопка зміни голосу міститься в заголовку фільтрів. */
+.title_show_voice--revote { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 20px; }
+.title_show_voice--revote > .toggle_b,
+.title_show_voice--revote > .right_clear_btn { float: none; margin: 0; }
+.title_show_voice--revote::before, .title_show_voice--revote::after { display: none; }
+.change-vote-button { min-height: 44px; white-space: normal; color: #22643a; }
+.poll-change-vote { padding: 0 20px; }
+.poll-change-vote form { padding: 16px 0; }
+.poll-change-vote-option { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #dce6e4; border-radius: 8px; background: #fff; font-weight: normal; overflow-wrap: anywhere; }
+.poll-change-vote-option input { flex-shrink: 0; margin: 0; }
+.poll-change-vote-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.poll-change-vote-actions .btn { min-height: 44px; white-space: normal; }
+@media (max-width: 600px) {
+    .title_show_voice--revote .change-vote-button { order: 3; width: 100%; }
+    .poll-change-vote-actions .btn { width: 100%; }
+}

@@ -14,6 +14,8 @@ use yii\helpers\Json;
 /* @var bool $guestSamplePending */
 
 $guestSamplePending = $guestSamplePending ?? false;
+$changeableVote = $changeableVote ?? null;
+$showChangeVote = $changeableVote !== null && $poll->isShowResult();
 $locationCountryCode = \common\helpers\VoteLocations::countryForHost(Yii::$app->request->hostName);
 $locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна'][$locationCountryCode] ?? null;
 
@@ -164,9 +166,18 @@ JS
 <?php endif; ?>
                     </div>
 <?php if (!$guestSamplePending): ?>
+                    <?php if ($message = Yii::$app->session->getFlash('voteChangeMessage')): ?>
+                        <div class="alert alert-info" role="status"><?= Html::encode($message) ?></div>
+                    <?php endif; ?>
                     <div class="show_voices_b">
-                        <div class="title_show_voice clearfix">
+                        <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
+                            <?php if ($showChangeVote): ?>
+                                <button type="button" class="btn btn-default change-vote-button" data-toggle="collapse"
+                                        data-target="#change-vote-<?= (int) $poll->id ?>" aria-controls="change-vote-<?= (int) $poll->id ?>" aria-expanded="false">
+                                    <i class="fa fa-undo" aria-hidden="true"></i> <?= Html::encode(Yii::t('poll', 'Змінити відповідь')) ?>
+                                </button>
+                            <?php endif; ?>
                             <span class="right_clear_btn">
                                 <button type="button" class="clear_btn" aria-label="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>" title="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>">
                                     <i class="clear_btn_ico" aria-hidden="true"></i>
@@ -174,6 +185,9 @@ JS
                                 </button>
                             </span>
                         </div>
+                        <?php if ($showChangeVote): ?>
+                            <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
+                        <?php endif; ?>
                         <div class="for_collapsing collapse">
                             <div class="select_blocks select_blocks--with-region">
                                 <label class="item_show">

@@ -888,6 +888,9 @@ class Poll extends ActiveRecord
      * Return TRUE if Guest has already voted at this poll from its IP address
      */
     public function isVotedByGuest(){
+        if (Yii::$app->user->isGuest && \common\helpers\VoteChange::ownedVote($this) !== null) {
+            return true;
+        }
         $guestVoteKey = OptionGuestVote::resolveGuestVoteKey();
         if ($guestVoteKey === null) {
             return false;

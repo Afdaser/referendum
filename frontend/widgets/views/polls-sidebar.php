@@ -6,11 +6,11 @@ use yii\helpers\Html;
 ?>
 <div class="list_poll_b">
     <ul class="nav nav-tabs" role="tablist">
-        <li class="active"><a href="#list_polls_new" role="tab" data-toggle="tab"><?= Yii::t('poll', 'Найновіше') ?></a></li>
-        <li><a href="#list_polls_popular" role="tab" data-toggle="tab"><?= Yii::t('poll', 'Популярне') ?></a></li>
+        <li class="active" role="presentation"><a id="list_polls_new_tab" href="#list_polls_new" role="tab" aria-controls="list_polls_new" data-toggle="tab"><?= Yii::t('poll', 'Найновіше') ?></a></li>
+        <li role="presentation"><a id="list_polls_popular_tab" href="#list_polls_popular" role="tab" aria-controls="list_polls_popular" data-toggle="tab"><?= Yii::t('poll', 'Популярне') ?></a></li>
     </ul>
     <div class="tab-content">
-        <div id="list_polls_new" class="list_polls tab-pane active">
+        <div id="list_polls_new" class="list_polls tab-pane active" role="tabpanel" aria-labelledby="list_polls_new_tab">
 <?php foreach ($pollsLast as $poll): ?>
 <?php $tags = $poll->tags; $isOpen = $poll->isOpen(); ?>
             <div class="item_list_poll">
@@ -30,7 +30,7 @@ use yii\helpers\Html;
             </div>
 <?php endforeach; ?>
         </div>
-        <div id="list_polls_popular" class="list_polls tab-pane">
+        <div id="list_polls_popular" class="list_polls tab-pane" role="tabpanel" aria-labelledby="list_polls_popular_tab">
 <?php foreach ($pollsPopular as $poll): ?>
 <?php $tags = $poll->tags; $isOpen = $poll->isOpen(); ?>
             <div class="item_list_poll">

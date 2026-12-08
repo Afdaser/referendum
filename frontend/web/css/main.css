@@ -1999,6 +1999,9 @@ a.btn_prev_var:hover {
     margin: 10px 0 10px;
 }
 .related-polls-title {
+    font-family: inherit;
+    font-weight: 500;
+    line-height: 1.1;
     color: #226338;
     font-size: 24px;
     margin: 0 0 12px;

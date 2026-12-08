@@ -249,7 +249,7 @@ JS
                     </div>
 <?php if (!empty($relatedPolls)): ?>
                     <div class="related-polls-block">
-                        <h3 class="related-polls-title"><?= Yii::t('poll', 'Схожі опитування'); ?></h3>
+                        <div class="related-polls-title"><?= Yii::t('poll', 'Схожі опитування'); ?></div>
                         <div class="related-polls-list">
 <?php foreach ($relatedPolls as $relatedPoll): ?>
                             <div class="related-polls-item">

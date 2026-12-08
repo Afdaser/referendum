@@ -32,7 +32,7 @@ $identity = Yii::$app->user->identity;
         <?php // Канонічний шлях для кнопки: /new-comments. ?>
         <?php echo Yii::t("user", 'Нові коментарі'); ?>: <a href="<?= Url::toRoute(['/user/new/new-comments']) ?>"><?= $identity ? Poll::getNewCommentsCount($identity->id) : 0;?></a>
     </div>
-    <a href="<?= Url::toRoute('/user/profile');?>" class="my_profile" role="tablist">
+    <a href="<?= Url::toRoute('/user/profile');?>" class="my_profile">
         <?= Yii::t("user", 'Мій профіль'); ?>
     </a>
 </div>

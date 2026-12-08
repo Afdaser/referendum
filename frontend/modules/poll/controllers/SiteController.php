@@ -75,6 +75,12 @@ class SiteController extends Controller
         $currentPage = (int) $request->get('page', 1);
         $currentPage = $currentPage > 0 ? $currentPage : 1;
 
+        // Скрипти належать лише цьому домену та першій сторінці головної.
+        if ($currentPage === 1 && $seoRecord
+            && mb_strtolower($seoRecord->domain) === mb_strtolower($request->hostName)) {
+            $this->view->params['pageCustomScripts'] = $seoRecord->getAttribute('scripts');
+        }
+
         // Для /page/N дозволяємо окремі шаблони meta з підстановкою номера сторінки (@page).
         if ($currentPage > 1 && $seoRecord) {
             $paginatedMetaTitle = trim((string) $seoRecord->paginated_meta_title);

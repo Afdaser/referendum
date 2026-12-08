@@ -52,6 +52,9 @@ $this->params['breadcrumbs'][] = $domainLabel;
         ?>
         <?= $form->field($model, 'content')->widget(ashch\tinymce\TinyMce::class); ?>
 
+        <?= $form->field($model, 'scripts')->textarea(['rows' => 8])
+            ->hint('HTML-код із тегами &lt;script&gt;, зокрема JSON-LD. Виводиться у head лише на першій сторінці головної цього домену, без пагінації.'); ?>
+
         <div class="form-group">
             <?= Html::submitButton('Зберегти', ['class' => 'btn btn-success']); ?>
             <?= Html::a('Скасувати', ['index'], ['class' => 'btn btn-default']); ?>

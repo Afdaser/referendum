@@ -2,4 +2,5 @@
 db/dumps/
 .phpunit.result.cache
 
-/frontend/web/uploads/poll-regions/
+/frontend/web/uploads/poll-regions/*
+!/frontend/web/uploads/poll-regions/.htaccess

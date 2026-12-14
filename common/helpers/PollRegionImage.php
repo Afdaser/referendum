@@ -24,7 +24,7 @@ class PollRegionImage
             return null;
         }
         $size = getimagesize($path);
-        return $size ? ['url' => '/uploads/poll-regions/' . $id . '.png?v=' . filemtime($path),
+        return $size ? ['url' => '/uploads/poll-regions/' . $id . '.png',
             'width' => $size[0], 'height' => $size[1]] : null;
     }
 

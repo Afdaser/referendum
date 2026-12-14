@@ -1,6 +1,8 @@
 <?php
 
 return array(
+    'Чоловіки' => 'Menn',
+    'Жінки' => 'Kvinner',
     'Результати за регіонами, статтю та віком' => 'Resultater etter region, kjønn og alder',
     'За регіонами' => 'Etter region',
     'За статтю' => 'Etter kjønn',

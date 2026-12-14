@@ -29,10 +29,43 @@ class PollController extends Controller
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'delete' => ['POST'],
+                        'generate-region-image' => ['POST'],
+                        'delete-region-image' => ['POST'],
                     ],
                 ],
             ]
         );
+    }
+
+    public function actionGenerateRegionImage($id)
+    {
+        return $this->regionImageAction($id, false);
+    }
+
+    public function actionDeleteRegionImage($id)
+    {
+        return $this->regionImageAction($id, true);
+    }
+
+    private function regionImageAction($id, bool $delete)
+    {
+        if (Yii::$app->user->isGuest || !Yii::$app->user->identity->isAdmin) {
+            throw new \yii\web\ForbiddenHttpException();
+        }
+        $poll = $this->findModel($id);
+        try {
+            if ($delete) {
+                \common\helpers\PollRegionImage::delete((int) $poll->id);
+            } else {
+                \common\helpers\PollRegionImage::generate($poll);
+            }
+            Yii::$app->session->setFlash('success', $delete ? 'Файл зображення повністю видалено.' : 'PNG створено та розміщено на сторінці опитування.');
+        } catch (\Throwable $exception) {
+            Yii::error($exception, __METHOD__);
+            Yii::$app->session->setFlash('error', $exception instanceof \RuntimeException
+                ? $exception->getMessage() : 'Не вдалося створити зображення. Подробиці записано в журнал помилок.');
+        }
+        return $this->redirect(['update', 'id' => $poll->id]);
     }
 
     public function actionUserSearch(): array

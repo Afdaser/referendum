@@ -393,6 +393,10 @@ JS
                             <p class="muted"><?= Yii::t('poll', 'У цьому опитуванні ще немає варіантів відповіді.'); ?></p>
 <?php endif; ?>
 <?php endif; ?>
+<?php $regionImage = \common\helpers\PollRegionImage::info((int) $poll->id); ?>
+<?php if ($regionImage): ?>
+                            <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Розподіл відповідей за регіонами, %') . ': ' . $poll->title, 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
+<?php endif; ?>
 <?php if (!empty($faqList)): ?>
                             <div class="tag-faq" itemscope itemtype="https://schema.org/FAQPage">
                                 <h2><?= Yii::t('poll', 'FAQ'); ?></h2>

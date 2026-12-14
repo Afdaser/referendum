@@ -1,6 +1,8 @@
 <?php
 
 return array(
+    'Розподіл відповідей за регіонами, %' => 'Response breakdown by region, %',
+    'Лише голоси з визначеним регіоном. Знімок на дату створення.' => 'Only votes with a known region. Snapshot at creation time.',
         'Січень' => 'January',
         'Лютий' => 'February',
         'Березень' => 'March',

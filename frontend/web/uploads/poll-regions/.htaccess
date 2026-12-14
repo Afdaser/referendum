@@ -1,0 +1,10 @@
+# PNG оновлюється за незмінною адресою: перевіряємо кеш перед використанням.
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.png$">
+        Header unset Expires
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>

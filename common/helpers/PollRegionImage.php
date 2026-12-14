@@ -105,7 +105,7 @@ class PollRegionImage
                     $add($region['name'], $data, Yii::t('poll', 'За регіонами'));
                 }
             }
-            foreach (User::getUserSexList() as $sex => $name) {
+            foreach ([User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки')] as $sex => $name) {
                 $add($name, $poll->getChartData($sex, 0, (int) $countryId), Yii::t('poll', 'За статтю'));
             }
             foreach (User::getUserAgeIntervalList() as $age => $name) {
@@ -177,7 +177,7 @@ class PollRegionImage
             $y += count(end($legend)) * 27 + 14;
         }
         $note = self::lines(Yii::t('poll', 'Останнє оновлення: {date}', ['date' => gmdate('Y-m-d H:i') . ' UTC']), $font, 15, 1100);
-        $height = $y + count($note) * 24 + 80;
+        $height = $y + count($note) * 24 + 25;
         if ($height > 16000) {
             throw new \RuntimeException('Забагато тексту для одного зображення. Скоротіть назву або варіанти відповідей.');
         }
@@ -197,11 +197,19 @@ class PollRegionImage
         };
         $logoPath = Yii::getAlias('@frontend/web/img/layout/logo.png');
         $logo = is_file($logoPath) ? imagecreatefrompng($logoPath) : false;
+        imagefilledrectangle($image, 0, 0, 1199, 90, $ink);
         if ($logo) {
-            imagefilledrectangle($image, 0, 0, 1199, 90, $ink);
             imagecopyresampled($image, $logo, 40, 15, 0, 0, 184, 58, imagesx($logo), imagesy($logo));
             imagedestroy($logo);
         }
+        $source = $domain . '/poll/' . (int) $poll->id;
+        $sourceSize = 24;
+        do {
+            $box = imagettfbbox($sourceSize, 0, $bold, $source);
+            if ($box[2] - $box[0] <= 850) { break; }
+            $sourceSize--;
+        } while ($sourceSize > 12);
+        imagettftext($image, $sourceSize, 0, 1160 - ($box[2] - $box[0]), 56, $white, $bold, $source);
         $draw($title, 40, 145, 27, 40, $bold, $ink);
         $draw($subtitle, 40, 145 + count($title) * 40, 17, 28, $font, $muted);
         $y = $start;
@@ -238,7 +246,6 @@ class PollRegionImage
             $y += count($lines) * 27 + 14;
         }
         $draw($note, 40, $y + 4, 15, 24, $font, $muted);
-        imagettftext($image, 15, 0, 40, $height - 25, $muted, $font, $domain . '/poll/' . (int) $poll->id);
         $path = self::path((int) $poll->id);
         FileHelper::createDirectory(dirname($path));
         $temp = tempnam(dirname($path), '.chart-');

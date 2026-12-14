@@ -68,6 +68,10 @@ JS
             </div>
             <div class="inner_b_chart">
                 <div class="poll_block poll_view_page" itemscope itemtype="https://schema.org/DiscussionForumPosting">
+<?php $regionImage = \common\helpers\PollRegionImage::info((int) $poll->id); ?>
+<?php if ($regionImage): ?>
+                    <?= Html::tag('link', '', ['itemprop' => 'image', 'href' => Yii::$app->request->hostInfo . $regionImage['url']]); ?>
+<?php endif; ?>
                     <meta itemprop="mainEntityOfPage" content="<?= Yii::$app->request->absoluteUrl;?>" />
                     <meta itemprop="url" content="<?= Yii::$app->request->absoluteUrl;?>" />
                     <div class="poll_heading_b clearfix">
@@ -393,7 +397,6 @@ JS
                             <p class="muted"><?= Yii::t('poll', 'У цьому опитуванні ще немає варіантів відповіді.'); ?></p>
 <?php endif; ?>
 <?php endif; ?>
-<?php $regionImage = \common\helpers\PollRegionImage::info((int) $poll->id); ?>
 <?php if ($regionImage && strpos((string) $customInfoBlock, 'data-poll-image="1"') === false): ?>
                             <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Результати за регіонами, статтю та віком') . ': ' . $poll->title, 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
 <?php endif; ?>

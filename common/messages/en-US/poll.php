@@ -1,6 +1,17 @@
 <?php
 
 return array(
+    'Результати за регіонами, статтю та віком' => 'Results by region, sex and age',
+    'За регіонами' => 'By region',
+    'За статтю' => 'By sex',
+    'За віком' => 'By age',
+    'Результати опитування: {country}' => 'Poll results: {country}',
+    'Останнє оновлення: {date}' => 'Last updated: {date}',
+    'США' => 'United States',
+    'Україна' => 'Ukraine',
+    'Росія' => 'Russia',
+    'Норвегія' => 'Norway',
+    'Нова Зеландія' => 'New Zealand',
     'Розподіл відповідей за регіонами, %' => 'Response breakdown by region, %',
     'Лише голоси з визначеним регіоном. Знімок на дату створення.' => 'Only votes with a known region. Snapshot at creation time.',
         'Січень' => 'January',

@@ -1,6 +1,17 @@
 <?php
 
 return array(
+    'Результати за регіонами, статтю та віком' => 'Resultater etter region, kjønn og alder',
+    'За регіонами' => 'Etter region',
+    'За статтю' => 'Etter kjønn',
+    'За віком' => 'Etter alder',
+    'Результати опитування: {country}' => 'Resultater fra meningsmålingen: {country}',
+    'Останнє оновлення: {date}' => 'Sist oppdatert: {date}',
+    'США' => 'USA',
+    'Україна' => 'Ukraina',
+    'Росія' => 'Russland',
+    'Норвегія' => 'Norge',
+    'Нова Зеландія' => 'New Zealand',
     'Розподіл відповідей за регіонами, %' => 'Svarfordeling etter region, %',
     'Лише голоси з визначеним регіоном. Знімок на дату створення.' => 'Kun stemmer med kjent region. Øyeblikksbilde ved opprettelse.',
         'Січень' => 'januar',

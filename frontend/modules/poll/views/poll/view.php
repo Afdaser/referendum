@@ -394,8 +394,8 @@ JS
 <?php endif; ?>
 <?php endif; ?>
 <?php $regionImage = \common\helpers\PollRegionImage::info((int) $poll->id); ?>
-<?php if ($regionImage): ?>
-                            <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Розподіл відповідей за регіонами, %') . ': ' . $poll->title, 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
+<?php if ($regionImage && strpos((string) $customInfoBlock, 'data-poll-image="1"') === false): ?>
+                            <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Результати за регіонами, статтю та віком') . ': ' . $poll->title, 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
 <?php endif; ?>
 <?php if (!empty($faqList)): ?>
                             <div class="tag-faq" itemscope itemtype="https://schema.org/FAQPage">

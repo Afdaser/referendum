@@ -1660,9 +1660,9 @@ class Poll extends ActiveRecord
         $infoBlockData = $infoBlockData ?? $this->getStaticInfoBlockData();
         $replacements = $this->getStaticInfoReplacements($infoBlockData, $staticText->content);
 
-        return $this->replaceStaticMetaTokens(
-            \common\helpers\PollRegionImage::renderTemplate($staticText->content, (int) $this->id, $replacements), $replacements
-        );
+        return trim(\common\helpers\PollRegionImage::renderTemplate(
+            $staticText->content, (int) $this->id, $replacements
+        ));
     }
 
 

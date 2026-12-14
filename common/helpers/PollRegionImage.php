@@ -31,7 +31,9 @@ class PollRegionImage
     /** Підставляє PNG у HTML-шаблон, зберігаючи лише керовані alt і title. */
     public static function renderTemplate(string $html, int $id, array $replacements = []): string
     {
-        return preg_replace_callback('~<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>~i', static function ($match) use ($id, $replacements) {
+        $images = [];
+        $prefix = '__poll_image_' . bin2hex(random_bytes(12)) . '_';
+        $html = preg_replace_callback('~<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>~i', static function ($match) use ($id, $replacements, &$images, $prefix) {
             $attributes = [];
             preg_match_all('~\b(src|alt|title)\s*=\s*(["\'])(.*?)\2~is', $match[0], $pairs, PREG_SET_ORDER);
             foreach ($pairs as $pair) {
@@ -40,14 +42,33 @@ class PollRegionImage
             if (($attributes['src'] ?? '') !== '@poll_image') { return $match[0]; }
             $info = self::info($id);
             if (!$info) { return ''; }
-            return Html::img($info['url'], [
-                'alt' => strtr($attributes['alt'] ?? '', $replacements),
-                'title' => isset($attributes['title']) ? strtr($attributes['title'], $replacements) : null,
+            $textReplacements = array_map([self::class, 'attributeText'], $replacements);
+            $key = $prefix . count($images);
+            $images[$key] = Html::img($info['url'], [
+                'alt' => strtr($attributes['alt'] ?? '', $textReplacements),
+                'title' => isset($attributes['title']) ? strtr($attributes['title'], $textReplacements) : null,
                 'data-poll-image' => '1', 'width' => $info['width'], 'height' => $info['height'],
                 'loading' => 'lazy', 'decoding' => 'async',
                 'style' => 'display:block;width:100%;height:auto;margin:20px 0;',
             ]);
+            return $key;
         }, $html);
+        // Підписи картинки не проходять повторну підстановку змінних як HTML.
+        return strtr(strtr($html, $replacements), $images);
+    }
+
+    /** Перетворює HTML-значення змінної на текст перед екрануванням атрибута. */
+    private static function attributeText($value): string
+    {
+        $text = preg_replace('~<(?:br\b[^>]*|/(?:li|p|div|tr|td|th)\s*)>~i', ' ', (string) $value);
+        $text = strip_tags($text);
+        // Частина старих значень закодована і під час збереження, і під час виведення.
+        for ($i = 0; $i < 3; $i++) {
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $text) { break; }
+            $text = $decoded;
+        }
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
     public static function delete(int $id): void

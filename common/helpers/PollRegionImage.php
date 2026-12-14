@@ -2,6 +2,9 @@
 namespace common\helpers;
 
 use common\models\Language;
+use common\models\User;
+use common\models\Country;
+use yii\helpers\Html;
 use common\models\Poll;
 use Yii;
 use yii\helpers\FileHelper;
@@ -23,6 +26,49 @@ class PollRegionImage
         $size = getimagesize($path);
         return $size ? ['url' => '/uploads/poll-regions/' . $id . '.png?v=' . filemtime($path),
             'width' => $size[0], 'height' => $size[1]] : null;
+    }
+
+    /** Підставляє PNG у HTML-шаблон, зберігаючи лише керовані alt і title. */
+    public static function renderTemplate(string $html, int $id, array $replacements = []): string
+    {
+        $images = [];
+        $prefix = '__poll_image_' . bin2hex(random_bytes(12)) . '_';
+        $html = preg_replace_callback('~<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>~i', static function ($match) use ($id, $replacements, &$images, $prefix) {
+            $attributes = [];
+            preg_match_all('~\b(src|alt|title)\s*=\s*(["\'])(.*?)\2~is', $match[0], $pairs, PREG_SET_ORDER);
+            foreach ($pairs as $pair) {
+                $attributes[strtolower($pair[1])] = html_entity_decode($pair[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            if (($attributes['src'] ?? '') !== '@poll_image') { return $match[0]; }
+            $info = self::info($id);
+            if (!$info) { return ''; }
+            $textReplacements = array_map([self::class, 'attributeText'], $replacements);
+            $key = $prefix . count($images);
+            $images[$key] = Html::img($info['url'], [
+                'alt' => strtr($attributes['alt'] ?? '', $textReplacements),
+                'title' => isset($attributes['title']) ? strtr($attributes['title'], $textReplacements) : null,
+                'data-poll-image' => '1', 'width' => $info['width'], 'height' => $info['height'],
+                'loading' => 'lazy', 'decoding' => 'async',
+                'style' => 'display:block;width:100%;height:auto;margin:20px 0;',
+            ]);
+            return $key;
+        }, $html);
+        // Підписи картинки не проходять повторну підстановку змінних як HTML.
+        return strtr(strtr($html, $replacements), $images);
+    }
+
+    /** Перетворює HTML-значення змінної на текст перед екрануванням атрибута. */
+    private static function attributeText($value): string
+    {
+        $text = preg_replace('~<(?:br\b[^>]*|/(?:li|p|div|tr|td|th)\s*)>~i', ' ', (string) $value);
+        $text = strip_tags($text);
+        // Частина старих значень закодована і під час збереження, і під час виведення.
+        for ($i = 0; $i < 3; $i++) {
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $text) { break; }
+            $text = $decoded;
+        }
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
     public static function delete(int $id): void
@@ -47,15 +93,26 @@ class PollRegionImage
         Yii::$app->language = Language::findOne($poll->poll_language_id)->locale ?? $oldLanguage;
         try {
             $rows = [];
+            $countryId = Country::find()->select('id')->where(['iso_code' => $country])->scalar();
+            if (!$countryId) { throw new \RuntimeException('Країну опитування не знайдено.'); }
+            $add = static function (string $name, array $data, string $group) use (&$rows) {
+                $rows[] = ['name' => $name, 'data' => $data, 'total' => array_sum(array_column($data, 'value')), 'group' => $group];
+            };
             foreach ($poll->getVoteRegions($country) as $region) {
                 $data = $poll->getChartData(0, 0, (int) $region['country_id'], 0, (int) $region['id']);
                 $total = array_sum(array_column($data, 'value'));
                 if ($total > 0) {
-                    $rows[] = ['name' => $region['name'], 'data' => $data, 'total' => $total];
+                    $add($region['name'], $data, Yii::t('poll', 'За регіонами'));
                 }
             }
-            if (!$rows) {
-                throw new \RuntimeException('Поки немає голосів із визначеним регіоном цієї країни.');
+            foreach (User::getUserSexList() as $sex => $name) {
+                $add($name, $poll->getChartData($sex, 0, (int) $countryId), Yii::t('poll', 'За статтю'));
+            }
+            foreach (User::getUserAgeIntervalList() as $age => $name) {
+                $add($name, $poll->getChartData(0, $age, (int) $countryId), Yii::t('poll', 'За віком'));
+            }
+            if (!array_sum(array_column($rows, 'total'))) {
+                throw new \RuntimeException('Поки немає даних вибірок для цієї країни.');
             }
             self::save($poll, $rows, $domain);
         } finally {
@@ -94,11 +151,19 @@ class PollRegionImage
     {
         $font = Yii::getAlias('@frontend/web/fonts/arimo-regular.ttf');
         $bold = Yii::getAlias('@frontend/web/fonts/arimo-bold.ttf');
-        $title = self::lines($poll->title, $bold, 27, 1100);
-        $subtitle = self::lines(Yii::t('poll', 'Розподіл відповідей за регіонами, %'), $font, 17, 1100);
-        $y = 45 + count($title) * 40 + count($subtitle) * 28 + 20;
+        $meta = $poll->getStaticMeta();
+        $title = self::lines($meta['title'] ?: $poll->title . ' ' . Yii::t('main', 'опрос'), $bold, 27, 1100);
+        $countries = ['US' => 'США', 'UA' => 'Україна', 'RU' => 'Росія', 'NO' => 'Норвегія', 'NZ' => 'Нова Зеландія'];
+        $code = Yii::$app->params['domainCountryCodes'][$domain] ?? '';
+        $countryName = Yii::t('poll', $countries[$code] ?? $code);
+        $subtitle = self::lines(Yii::t('poll', 'Результати опитування: {country}', ['country' => $countryName]), $font, 17, 1100);
+        $y = 145 + count($title) * 40 + count($subtitle) * 28 + 20;
         $start = $y;
+        $previousGroup = null;
         foreach ($rows as &$row) {
+            $row['heading'] = $row['group'] !== $previousGroup ? $row['group'] : '';
+            $previousGroup = $row['group'];
+            if ($row['heading'] !== '') { $y += 52; }
             $row['lines'] = self::lines($row['name'], $font, 16, 245);
             $row['height'] = max(38, count($row['lines']) * 24 + 12);
             $y += $row['height'];
@@ -111,7 +176,7 @@ class PollRegionImage
             $legend[] = self::lines($option->title, $font, 18, 1040);
             $y += count(end($legend)) * 27 + 14;
         }
-        $note = self::lines(Yii::t('poll', 'Лише голоси з визначеним регіоном. Знімок на дату створення.'), $font, 15, 1100);
+        $note = self::lines(Yii::t('poll', 'Останнє оновлення: {date}', ['date' => gmdate('Y-m-d H:i') . ' UTC']), $font, 15, 1100);
         $height = $y + count($note) * 24 + 80;
         if ($height > 16000) {
             throw new \RuntimeException('Забагато тексту для одного зображення. Скоротіть назву або варіанти відповідей.');
@@ -130,12 +195,28 @@ class PollRegionImage
         $draw = static function (array $lines, int $x, int $y, int $size, int $step, string $face, int $c) use ($image) {
             foreach ($lines as $line) { imagettftext($image, $size, 0, $x, $y, $c, $face, $line); $y += $step; }
         };
-        $draw($title, 40, 45, 27, 40, $bold, $ink);
-        $draw($subtitle, 40, 45 + count($title) * 40, 17, 28, $font, $muted);
+        $logoPath = Yii::getAlias('@frontend/web/img/layout/logo.png');
+        $logo = is_file($logoPath) ? imagecreatefrompng($logoPath) : false;
+        if ($logo) {
+            imagefilledrectangle($image, 0, 0, 1199, 90, $ink);
+            imagecopyresampled($image, $logo, 40, 15, 0, 0, 184, 58, imagesx($logo), imagesy($logo));
+            imagedestroy($logo);
+        }
+        $draw($title, 40, 145, 27, 40, $bold, $ink);
+        $draw($subtitle, 40, 145 + count($title) * 40, 17, 28, $font, $muted);
         $y = $start;
         foreach ($rows as $row) {
+            if ($row['heading'] !== '') {
+                $draw([$row['heading']], 40, $y + 30, 20, 28, $bold, $ink);
+                $y += 52;
+            }
             $draw($row['lines'], 40, $y + 24, 16, 24, $font, $ink);
             $x = 310;
+            if (!$row['total']) {
+                $draw([Yii::t('poll', 'Недостатньо даних')], 310, $y + 24, 16, 24, $font, $muted);
+                $y += $row['height'];
+                continue;
+            }
             foreach ($row['data'] as $i => $answer) {
                 $next = $x + 800 * $answer['value'] / $row['total'];
                 if ($answer['value'] > 0) {
@@ -157,7 +238,7 @@ class PollRegionImage
             $y += count($lines) * 27 + 14;
         }
         $draw($note, 40, $y + 4, 15, 24, $font, $muted);
-        imagettftext($image, 15, 0, 40, $height - 25, $muted, $font, $domain . '/poll/' . (int) $poll->id . ' | ' . gmdate('Y-m-d H:i') . ' UTC');
+        imagettftext($image, 15, 0, 40, $height - 25, $muted, $font, $domain . '/poll/' . (int) $poll->id);
         $path = self::path((int) $poll->id);
         FileHelper::createDirectory(dirname($path));
         $temp = tempnam(dirname($path), '.chart-');

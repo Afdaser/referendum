@@ -96,14 +96,13 @@ class PollRegionImage
             $countryId = Country::find()->select('id')->where(['iso_code' => $country])->scalar();
             if (!$countryId) { throw new \RuntimeException('Країну опитування не знайдено.'); }
             $add = static function (string $name, array $data, string $group) use (&$rows) {
-                $rows[] = ['name' => $name, 'data' => $data, 'total' => array_sum(array_column($data, 'value')), 'group' => $group];
+                $total = array_sum(array_column($data, 'value'));
+                if ($total <= 0) { return; }
+                $rows[] = ['name' => $name, 'data' => $data, 'total' => $total, 'group' => $group];
             };
             foreach ($poll->getVoteRegions($country) as $region) {
                 $data = $poll->getChartData(0, 0, (int) $region['country_id'], 0, (int) $region['id']);
-                $total = array_sum(array_column($data, 'value'));
-                if ($total > 0) {
-                    $add($region['name'], $data, Yii::t('poll', 'За регіонами'));
-                }
+                $add($region['name'], $data, Yii::t('poll', 'За регіонами'));
             }
             foreach ([User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки')] as $sex => $name) {
                 $add($name, $poll->getChartData($sex, 0, (int) $countryId), Yii::t('poll', 'За статтю'));
@@ -220,11 +219,6 @@ class PollRegionImage
             }
             $draw($row['lines'], 40, $y + 24, 16, 24, $font, $ink);
             $x = 310;
-            if (!$row['total']) {
-                $draw([Yii::t('poll', 'Недостатньо даних')], 310, $y + 24, 16, 24, $font, $muted);
-                $y += $row['height'];
-                continue;
-            }
             foreach ($row['data'] as $i => $answer) {
                 $next = $x + 800 * $answer['value'] / $row['total'];
                 if ($answer['value'] > 0) {

@@ -51,20 +51,22 @@ $this->registerCssFile('@web/css/poll-choices.css', ['appendTimestamp' => true])
                 </div>
 
                 <?php if (\common\models\Poll::getTableSchema()->getColumn('multiple_choice')): ?>
-                    <div class="choice-settings">
-                        <label for="choice-mode"><?= Yii::t('poll', 'Тип голосування') ?></label>
+                    <div class="title_modal"><label for="choice-mode"><?= Yii::t('poll', 'Тип голосування') ?></label></div>
+                    <div class="input_text_modal_b middle_text_input_b">
                         <?= Html::dropDownList('Poll[multiple_choice]', 0, [
                             0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', 'Кілька варіантів'),
                         ], ['id' => 'choice-mode']) ?>
-                        <div id="choice-limit-field" hidden>
-                            <label for="choice-limit"><?= Yii::t('poll', 'Максимальна кількість відповідей') ?></label>
+                    </div>
+                    <div id="choice-limit-field" hidden>
+                        <div class="title_modal"><label for="choice-limit"><?= Yii::t('poll', 'Максимальна кількість відповідей') ?></label></div>
+                        <div class="input_text_modal_b middle_text_input_b">
                             <?= Html::input('number', 'Poll[choice_limit]', '', [
                                 'id' => 'choice-limit', 'min' => 2, 'step' => 1, 'disabled' => true,
                                 'placeholder' => Yii::t('poll', 'Без обмеження'), 'aria-describedby' => 'choice-limit-hint',
                             ]) ?>
-                            <small id="choice-limit-hint"><?= Yii::t('poll', 'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.') ?></small>
-                            <p role="alert" hidden><?= Yii::t('poll', 'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.') ?></p>
+                            <div class="count_symbols" id="choice-limit-hint"><?= Yii::t('poll', 'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.') ?></div>
                         </div>
+                        <p role="alert" hidden><?= Yii::t('poll', 'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.') ?></p>
                     </div>
                 <?php endif; ?>
                 <div class="title_modal"><?= Yii::t('poll', 'Варіанти відповіді'); ?></div>

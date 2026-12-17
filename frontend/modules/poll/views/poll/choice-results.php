@@ -1,6 +1,7 @@
 <?php
 use yii\helpers\Html;
 ?>
+<div id="choice-results-<?= (int) $poll->id ?>">
 <?php if (!$results['participants']): ?>
     <p role="status"><?= Yii::t('poll', 'Недостатньо даних') ?></p>
 <?php else: ?>
@@ -16,3 +17,5 @@ use yii\helpers\Html;
         </div>
     <?php endforeach; ?>
 <?php endif; ?>
+
+</div>

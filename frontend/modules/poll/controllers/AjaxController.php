@@ -51,13 +51,22 @@ class AjaxController extends \yii\web\Controller
         if ( Yii::$app->request->isAjax){
             $id = intval( Yii::$app->request->post('id'));
             if($id){
-                $poll = Poll::find()->where(['id' => $id])->singleChoice()->one();
+                $poll = Poll::find()->where(['id' => $id])->one();
                 if($poll){
                     $gender = intval( Yii::$app->request->post('gender'));
                     $ageInterval = intval( Yii::$app->request->post('age'));
                     $country = intval( Yii::$app->request->post('country'));
                     $region = intval(Yii::$app->request->post('region'));
                     $registration = intval( Yii::$app->request->post('registration'));
+                    if ($poll->getAttribute('multiple_choice')) {
+                        if ($poll->status == Poll::POLL_STATUS_UNPUBLISHED || $poll->choiceResultsLocked()) {
+                            throw new NotFoundHttpException();
+                        }
+                        $results = \common\models\MultipleChoiceVote::results($poll, $gender, $ageInterval, $country, $registration, $region);
+                        return json_encode(['html' => $this->renderPartial('/poll/choice-results', [
+                            'poll' => $poll, 'results' => $results,
+                        ])]);
+                    }
                     $chartData = $poll->getChartData($gender,$ageInterval,$country,$registration,$region);
                     $result['bar'] = StringHelper::formatForBarAjax($chartData);
                     $result['pie'] = StringHelper::formatForPieAjax($chartData);

@@ -182,18 +182,6 @@ JS
                     <?php if ($message = Yii::$app->session->getFlash('voteChangeMessage')): ?>
                         <div class="alert alert-info" role="status"><?= Html::encode($message) ?></div>
                     <?php endif; ?>
-<?php if ($multiple && $showChangeVote): ?>
-                    <div class="show_voices_b">
-                        <div class="title_show_voice clearfix title_show_voice--revote">
-                            <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
-                        </div>
-                    </div>
-<?php if (!empty($choiceReport)): ?>
-                    <?= $this->render('choice-filters', $choiceReport) ?>
-<?php endif; ?>
-<?php elseif ($multiple && !empty($choiceReport)): ?>
-                    <?= $this->render('choice-filters', $choiceReport) ?>
-<?php elseif (!$multiple): ?>
                     <div class="show_voices_b">
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
@@ -249,7 +237,6 @@ JS
                             </div>
                         </div>
                     </div>
-<?php endif; ?>
 <?php endif; ?>
                     <div class="bottom_poll_b clearfix">
                         <span class="item_bottom_poll author-block" itemprop="author" itemscope itemtype="https://schema.org/Person">

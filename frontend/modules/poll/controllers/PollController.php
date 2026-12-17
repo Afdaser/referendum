@@ -218,7 +218,7 @@ class PollController extends \yii\web\Controller
             $showResults = $voted || !$eligible;
             $locked = $poll->choiceResultsLocked($voted);
             if (!$locked && ($showResults || Yii::$app->request->get('results') === '1')) {
-                $report = $this->choiceResults($poll, ['view', 'id' => $poll->id, 'results' => 1]);
+                $report = $this->choiceResults($poll);
             }
         }
         return $this->render('view', [
@@ -372,7 +372,7 @@ class PollController extends \yii\web\Controller
             }
             return $this->redirect(['choice-test', 'token' => $token], 303);
         }
-        $report = $voted && !$pending ? $this->choiceResults($poll, ['choice-test', 'token' => $token]) : [];
+        $report = $voted && !$pending ? $this->choiceResults($poll) : [];
         return $this->renderPartial('choice-preview', [
             'poll' => $poll,
             'test' => true,
@@ -383,32 +383,10 @@ class PollController extends \yii\web\Controller
         ]);
     }
 
-    private function choiceResults(Poll $poll, array $route): array
+    private function choiceResults(Poll $poll): array
     {
-        $request = Yii::$app->request;
-        $selected = [];
-        $country = Yii::$app->params['domainCountryCodes'][$request->hostName] ?? null;
-        $regions = [];
-        foreach ($poll->getVoteRegions($country) as $row) {
-            $regions[$row['id']] = $country ? $row['name'] : $row['name'] . ', ' . $row['country_name'];
-        }
-        $filters = [
-            'sex' => [Yii::t('poll', 'За статтю'), [
-                User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки'),
-            ]],
-            'age' => [Yii::t('poll', 'Вік'), User::getUserAgeIntervalList()],
-            'region' => [Yii::t('poll', 'Регіон'), $regions],
-            'registration' => [Yii::t('poll', 'Реєстрація'), [
-                1 => Yii::t('poll', 'Зареєстровані'), 2 => Yii::t('poll', 'Незареєстровані'),
-            ]],
-        ];
-        foreach ($filters as $name => [$label, $items]) {
-            $value = $request->get($name, '0');
-            $selected[$name] = is_scalar($value) && isset($items[$value]) ? (int) $value : 0;
-        }
-        $results = MultipleChoiceVote::results($poll, $selected['sex'], $selected['age'], 0,
-            $selected['registration'], $selected['region']);
-        return compact('poll', 'results', 'filters', 'selected', 'route');
+        $results = MultipleChoiceVote::results($poll);
+        return compact('poll', 'results');
     }
 
     public function actionVoteMultiple($id)

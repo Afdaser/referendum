@@ -96,7 +96,7 @@ class PollRegionImage
             $countryId = Country::find()->select('id')->where(['iso_code' => $country])->scalar();
             if (!$countryId) { throw new \RuntimeException('Країну опитування не знайдено.'); }
             $add = static function (string $name, array $data, string $group) use (&$rows) {
-                $total = array_sum(array_column($data, 'value'));
+                $total = reset($data)['participants'] ?? array_sum(array_column($data, 'value'));
                 if ($total <= 0) { return; }
                 $rows[] = ['name' => $name, 'data' => $data, 'total' => $total, 'group' => $group];
             };
@@ -146,6 +146,46 @@ class PollRegionImage
         return $lines;
     }
 
+    /** Кожна відповідь має незалежну шкалу від 0 до 100% учасників групи. */
+    private static function drawTable($image, array $rows, int $y, int $columns, int $bands,
+        string $font, string $bold, int $ink, int $white, callable $draw): void
+    {
+        $width = (int) floor(760 / $columns);
+        $center = static function (string $text, int $x, int $baseline, int $color) use ($image, $bold) {
+            $box = imagettfbbox(15, 0, $bold, $text);
+            imagettftext($image, 15, 0, $x - (int) round(($box[2] - $box[0]) / 2), $baseline, $color, $bold, $text);
+        };
+        for ($band = 0; $band < $bands; $band++) {
+            $offset = $band * $columns;
+            foreach ($rows as $row) {
+                $cells = array_slice($row['data'], $offset, $columns);
+                if ($row['heading'] !== '') {
+                    $draw([$row['heading']], 40, $y + 33, 20, 28, $bold, $ink);
+                    $center('N', 340, $y + 33, $ink);
+                    foreach ($cells as $i => $_) {
+                        $center('#' . ($offset + $i + 1), 400 + $i * $width + intdiv($width, 2), $y + 33, $ink);
+                    }
+                    $y += 52;
+                }
+                $middle = $y + intdiv($row['height'], 2);
+                $draw($row['lines'], 40, $middle + 7 - 12 * (count($row['lines']) - 1), 16, 24, $font, $ink);
+                $center((string) $row['total'], 340, $middle + 7, $ink);
+                foreach ($cells as $i => $answer) {
+                    $x = 400 + $i * $width;
+                    $ratio = $answer['percent'] / 100;
+                    // Зберігаємо контраст написів і для середніх значень.
+                    $shade = $ratio < 0.6 ? $ratio * 0.72 : 0.4 + $ratio * 0.6;
+                    $fill = imagecolorallocate($image, 242 - (int) round(219 * $shade),
+                        248 - (int) round(172 * $shade), 245 - (int) round(196 * $shade));
+                    imagefilledrectangle($image, $x, $y + 2, $x + $width - 5, $y + $row['height'] - 3, $fill);
+                    $center(round($answer['percent'], 1) . '%', $x + intdiv($width, 2), $middle + 7,
+                        $ratio >= 0.6 ? $white : $ink);
+                }
+                $y += $row['height'];
+            }
+        }
+    }
+
     private static function save(Poll $poll, array $rows, string $domain): void
     {
         $font = Yii::getAlias('@frontend/web/fonts/arimo-regular.ttf');
@@ -156,20 +196,31 @@ class PollRegionImage
         $code = Yii::$app->params['domainCountryCodes'][$domain] ?? '';
         $countryName = Yii::t('poll', $countries[$code] ?? $code);
         $subtitle = self::lines(Yii::t('poll', 'Результати опитування: {country}', ['country' => $countryName]), $font, 17, 1100);
+        $multiple = (bool) $poll->getAttribute('multiple_choice');
+        if ($multiple) {
+            $subtitle = array_merge($subtitle, self::lines(Yii::t('poll',
+                'Можна вибрати кілька відповідей. У клітинках вказано частку учасників групи, які вибрали відповідь. N = кількість учасників.'
+            ), $font, 16, 1100));
+        }
         $y = 145 + count($title) * 40 + count($subtitle) * 28 + 20;
         $start = $y;
+        // У широкій таблиці повторюємо групи для наступної серії стовпців.
+        $bands = $multiple ? (int) ceil(count($poll->pollOptions) / 8) : 1;
+        $columns = (int) ceil(count($poll->pollOptions) / $bands);
         $previousGroup = null;
         foreach ($rows as &$row) {
             $row['heading'] = $row['group'] !== $previousGroup ? $row['group'] : '';
             $previousGroup = $row['group'];
             if ($row['heading'] !== '') { $y += 52; }
             $row['lines'] = self::lines($row['name'], $font, 16, 245);
-            $row['height'] = max(38, count($row['lines']) * 24 + 12);
+            $row['height'] = max($multiple ? 46 : 38, count($row['lines']) * 24 + 12);
             $y += $row['height'];
         }
         unset($row);
-        $axisY = $y;
-        $y += 65;
+        $bandHeight = $y - $start;
+        $axisY = $start + $bandHeight * $bands;
+        $legendY = $axisY + ($multiple ? 42 : 65);
+        $y = $legendY;
         $legend = [];
         foreach ($poll->pollOptions as $option) {
             $legend[] = self::lines($option->title, $font, 18, 1040);
@@ -211,32 +262,40 @@ class PollRegionImage
         imagettftext($image, $sourceSize, 0, 1160 - ($box[2] - $box[0]), 56, $white, $bold, $source);
         $draw($title, 40, 145, 27, 40, $bold, $ink);
         $draw($subtitle, 40, 145 + count($title) * 40, 17, 28, $font, $muted);
-        $y = $start;
-        foreach ($rows as $row) {
-            if ($row['heading'] !== '') {
-                $draw([$row['heading']], 40, $y + 30, 20, 28, $bold, $ink);
-                $y += 52;
-            }
-            $draw($row['lines'], 40, $y + 24, 16, 24, $font, $ink);
-            $x = 310;
-            foreach ($row['data'] as $i => $answer) {
-                $next = $x + 800 * $answer['value'] / $row['total'];
-                if ($answer['value'] > 0) {
-                    imagefilledrectangle($image, (int) round($x), $y + 6, (int) round($next) - 1, $y + 29, $palette[$i]);
+        if ($multiple) {
+            self::drawTable($image, $rows, $start, $columns, $bands, $font, $bold, $ink, $white, $draw);
+        } else {
+            $y = $start;
+            foreach ($rows as $row) {
+                if ($row['heading'] !== '') {
+                    $draw([$row['heading']], 40, $y + 30, 20, 28, $bold, $ink);
+                    $y += 52;
                 }
-                $x = $next;
+                $draw($row['lines'], 40, $y + 24, 16, 24, $font, $ink);
+                $x = 310;
+                foreach ($row['data'] as $i => $answer) {
+                    $next = $x + 800 * $answer['value'] / $row['total'];
+                    if ($answer['value'] > 0) {
+                        imagefilledrectangle($image, (int) round($x), $y + 6, (int) round($next) - 1, $y + 29, $palette[$i]);
+                    }
+                    $x = $next;
+                }
+                $y += $row['height'];
             }
-            $y += $row['height'];
+            foreach ([0, 25, 50, 75, 100] as $percent) {
+                $x = 310 + $percent * 8;
+                imageline($image, $x, $axisY + 4, $x, $axisY + 10, $grid);
+                imagettftext($image, 15, 0, $x - 12, $axisY + 33, $muted, $font, $percent . '%');
+            }
         }
-        foreach ([0, 25, 50, 75, 100] as $percent) {
-            $x = 310 + $percent * 8;
-            imageline($image, $x, $axisY + 4, $x, $axisY + 10, $grid);
-            imagettftext($image, 15, 0, $x - 12, $axisY + 33, $muted, $font, $percent . '%');
-        }
-        $y = $axisY + 65;
+        $y = $legendY;
         foreach ($legend as $i => $lines) {
-            imagefilledrectangle($image, 40, $y - 16, 60, $y + 4, $palette[$i]);
-            $draw($lines, 76, $y, 18, 27, $font, $ink);
+            if ($multiple) {
+                $draw(['#' . ($i + 1)], 40, $y, 16, 27, $bold, $ink);
+            } else {
+                imagefilledrectangle($image, 40, $y - 16, 60, $y + 4, $palette[$i]);
+            }
+            $draw($lines, $multiple ? 108 : 76, $y, 18, 27, $font, $ink);
             $y += count($lines) * 27 + 14;
         }
         $draw($note, 40, $y + 4, 15, 24, $font, $muted);

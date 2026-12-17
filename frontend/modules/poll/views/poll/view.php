@@ -236,7 +236,14 @@ JS
                                 <span itemprop="name"><?= $poll->author->getFullUserName();?></span>
                             </a>
                         </span>
+<?php if ($poll->getAttribute('multiple_choice')): ?>
+                        <span class="item_bottom_poll" itemprop="interactionStatistic" itemscope itemtype="https://schema.org/InteractionCounter">
+                            <link itemprop="interactionType" href="https://schema.org/VoteAction">
+                            <?= Yii::t('poll', 'голосів') ?>: <span itemprop="userInteractionCount"><?= (int) $poll->countPollOptionsVoters ?></span>
+                        </span>
+<?php else: ?>
                         <span class="item_bottom_poll"><?= Yii::t('poll', 'голосів'); ?>: <?= $poll->countPollOptionsVoters; ?></span>
+<?php endif; ?>
 <?php
                         $date = new DateTime($poll->date_add, new DateTimeZone('UTC')); // якщо дата в БД у UTC
                         $date->setTimezone(new DateTimeZone('America/New_York'));
@@ -346,6 +353,9 @@ JS
                             $customInfoBlock = $poll->getStaticInfoBlock($infoBlockData);
                             $faqList = $poll->getFaqList();
                             ?>
+<?php if ($poll->getAttribute('multiple_choice')): ?>
+                            <p><?= Yii::t('poll', 'Відсотки показують частку учасників, які вибрали кожну відповідь. Сума може перевищувати 100%.') ?></p>
+<?php endif; ?>
 <?php if ($customInfoBlock !== null): ?>
                             <?= $customInfoBlock; ?>
 <?php else: ?>
@@ -360,6 +370,12 @@ JS
                             $commentsCount = $infoBlockData['commentsCount'];
                             ?>
                             <p itemprop="text">
+<?php if ($poll->getAttribute('multiple_choice')): ?>
+                                <strong><?= Yii::t('poll', 'Кілька варіантів') ?>.</strong>
+                                <?= Yii::t('poll', 'Учасників: {people}. Вибрано відповідей: {choices}.', [
+                                    'people' => $infoBlockData['votesTotal'], 'choices' => $infoBlockData['selections'],
+                                ]) ?>
+<?php else: ?>
                                 <?= Yii::t('poll',
                                 'Це онлайн-опитування було створено {date}. Наразі воно зібрало {votes} голосів, серед яких {reg} зареєстрованих користувачів і {guest} незареєстрованих, та {comments} коментарів, відображаючи поточну громадську думку та результати голосування.',
                                 [
@@ -371,6 +387,7 @@ JS
                                 'comments' => $commentsCount,
                                 ]
                                 ); ?>
+<?php endif; ?>
 <?php if (!empty($poll->tags)): ?>
                                 <?= Yii::t('poll', 'Це опитування стосується таких тем: {tags}', [
                                 'tags' => $infoBlockData['tagsHtml'],
@@ -380,7 +397,7 @@ JS
 <?php if (!empty($stats)): ?>
                             <p><?= Yii::t('poll', 'В цьому публічному опитуванні та опитуванні громадської думки представлені такі варіанти відповідей:') ?></p>
                             <?= $infoBlockData['optionsListHtml']; ?>
-<?php if ($mostPopular): ?>
+<?php if ($mostPopular && !$poll->getAttribute('multiple_choice')): ?>
                             <p>
                                 <?= Yii::t('poll',
                                 'Як видно з опитування «{title}» найбільше вибрали варіант «{answer}». За нього проголосували {votes} голосів і це {percent}% від всього голосування.',
@@ -398,7 +415,7 @@ JS
 <?php endif; ?>
 <?php endif; ?>
 <?php if ($regionImage && strpos((string) $customInfoBlock, 'data-poll-image="1"') === false): ?>
-                            <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Результати за регіонами, статтю та віком') . ': ' . $poll->title, 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
+                            <?= Html::img($regionImage['url'], ['alt' => Yii::t('poll', 'Результати за регіонами, статтю та віком') . ': ' . Html::decode($poll->title), 'width' => $regionImage['width'], 'height' => $regionImage['height'], 'loading' => 'lazy', 'decoding' => 'async', 'style' => 'display:block;width:100%;height:auto;margin:20px 0;']); ?>
 <?php endif; ?>
 <?php if (!empty($faqList)): ?>
                             <div class="tag-faq" itemscope itemtype="https://schema.org/FAQPage">

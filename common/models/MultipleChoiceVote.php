@@ -3,6 +3,7 @@ namespace common\models;
 
 use common\helpers\VoteChange;
 use Yii;
+use yii\db\Expression;
 use yii\db\IntegrityException;
 use yii\db\Query;
 
@@ -78,20 +79,65 @@ final class MultipleChoiceVote
         return $saved;
     }
 
-    public static function results(Poll $poll): array
+    /** Один учасник на основний запис, один вибір на кожний рядок об'єднання. */
+    public static function breakdown(Poll $poll, $sex, $ageInterval, $country, $registration, $region, bool $daily = false): array
     {
         $votes = (new Query())->from(['v' => PollVote::tableName()])->where(['v.poll_id' => $poll->id]);
-        $extra = (clone $votes)->innerJoin('{{%poll_vote_extra_option}} e', 'e.vote_id = v.id')
-            ->select(['e.option_id', 'participant' => new \yii\db\Expression('0')]);
-        $votes->select(['v.option_id', 'participant' => new \yii\db\Expression('1')])->union($extra, true);
-        $rows = (new Query())->from(['choices' => $votes])
-            ->select(['option_id', 'total' => 'COUNT(*)', 'participants' => 'SUM(participant)'])
-            ->groupBy('option_id')->all();
+        if ($registration) {
+            $votes->andWhere(['v.is_guest' => (int) $registration === 2 ? 1 : 0]);
+        }
+        if ($sex || $ageInterval || $country || $region) {
+            $votes->leftJoin(['p' => Profile::tableName()], 'p.user_id = v.user_id AND v.is_guest = 0');
+            foreach (['sex_at_birth' => $sex, 'country_id' => $country, 'region_id' => $region] as $field => $value) {
+                if ($value) {
+                    $profileField = $field === 'sex_at_birth' ? 'gender' : $field;
+                    $votes->andWhere(['or',
+                        ['v.is_guest' => 1, "v.$field" => $value],
+                        ['v.is_guest' => 0, "p.$profileField" => $value],
+                    ]);
+                }
+            }
+            if ($ageInterval) {
+                $age = User::getAgesByIntervalIndex($ageInterval);
+                if (!$age) {
+                    return [];
+                }
+                $votes->andWhere(['or',
+                    ['v.is_guest' => 1, 'v.age_interval' => $ageInterval],
+                    ['and', ['v.is_guest' => 0], ['between',
+                        new Expression('TIMESTAMPDIFF(YEAR, p.date_birthday, CURDATE())'), $age['min'], $age['max']]],
+                ]);
+            }
+        }
 
-        return [
-            'participants' => array_sum(array_column($rows, 'participants')),
-            'selections' => array_sum(array_column($rows, 'total')),
-            'counts' => array_column($rows, 'total', 'option_id'),
+        $fields = ['v.is_guest'];
+        if ($daily) {
+            $fields['vote_date'] = new Expression('DATE(v.date_add)');
+        }
+        $extra = (clone $votes)->innerJoin('{{%poll_vote_extra_option}} e', 'e.vote_id = v.id')
+            ->select($fields + ['option_id' => 'e.option_id', 'participant' => new Expression('0')]);
+        $votes->select($fields + ['option_id' => 'v.option_id', 'participant' => new Expression('1')])->union($extra, true);
+        $group = $daily ? ['option_id', 'is_guest', 'vote_date'] : ['option_id', 'is_guest'];
+        return (new Query())->from(['choices' => $votes])
+            ->select($group + ['votes' => 'COUNT(*)', 'participants' => 'SUM(participant)'])
+            ->groupBy($group)->all();
+    }
+
+    public static function results(Poll $poll, $sex = 0, $ageInterval = 0, $country = 0, $registration = 0, $region = 0): array
+    {
+        $result = [
+            'participants' => 0, 'selections' => 0, 'counts' => [],
+            'registered' => [], 'guests' => [], 'registeredVotes' => 0, 'guestVotes' => 0,
         ];
+        foreach (self::breakdown($poll, $sex, $ageInterval, $country, $registration, $region) as $row) {
+            $id = (int) $row['option_id'];
+            $votes = (int) $row['votes'];
+            $result[$row['is_guest'] ? 'guests' : 'registered'][$id] = $votes;
+            $result[$row['is_guest'] ? 'guestVotes' : 'registeredVotes'] += (int) $row['participants'];
+            $result['participants'] += (int) $row['participants'];
+            $result['selections'] += $votes;
+            $result['counts'][$id] = ($result['counts'][$id] ?? 0) + $votes;
+        }
+        return $result;
     }
 }

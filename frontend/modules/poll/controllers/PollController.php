@@ -356,13 +356,42 @@ class PollController extends \yii\web\Controller
             }
             return $this->redirect(['choice-test', 'token' => $token], 303);
         }
+        $results = null;
+        $filters = [];
+        $selected = [];
+        if ($voted && !$pending) {
+            $country = Yii::$app->params['domainCountryCodes'][$request->hostName] ?? null;
+            $regions = [];
+            foreach ($poll->getVoteRegions($country) as $row) {
+                $regions[$row['id']] = $country ? $row['name'] : $row['name'] . ', ' . $row['country_name'];
+            }
+            $filters = [
+                'sex' => [Yii::t('poll', 'За статтю'), [
+                    User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки'),
+                ]],
+                'age' => [Yii::t('poll', 'Вік'), User::getUserAgeIntervalList()],
+                'region' => [Yii::t('poll', 'Регіон'), $regions],
+                'registration' => [Yii::t('poll', 'Реєстрація'), [
+                    1 => Yii::t('poll', 'Зареєстровані'), 2 => Yii::t('poll', 'Незареєстровані'),
+                ]],
+            ];
+            foreach ($filters as $name => [$label, $items]) {
+                $value = $request->get($name, '0');
+                $selected[$name] = is_scalar($value) && isset($items[$value]) ? (int) $value : 0;
+            }
+            $results = MultipleChoiceVote::results($poll, $selected['sex'], $selected['age'], 0,
+                $selected['registration'], $selected['region']);
+        }
         return $this->renderPartial('choice-preview', [
             'poll' => $poll,
             'test' => true,
             'pending' => $pending,
             'step' => $pending ? $this->getGuestSampleStep($id) : null,
             'changeableVote' => $owned,
-            'results' => $voted && !$pending ? MultipleChoiceVote::results($poll) : null,
+            'results' => $results,
+            'filters' => $filters,
+            'selected' => $selected,
+            'testRoute' => ['choice-test', 'token' => $token],
         ]);
     }
 

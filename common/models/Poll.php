@@ -1100,6 +1100,18 @@ class Poll extends ActiveRecord
             return ['categories' => [], 'series' => []];
         }
 
+        if ($this->getAttribute('multiple_choice')) {
+            $rows = MultipleChoiceVote::breakdown($this, $sex, $ageInterval, $country, $registration, $region, true);
+            $this->appendLineChartRows($rows, $dailyVotes, $dates);
+            $participants = [];
+            foreach ($rows as $row) {
+                $date = $row['vote_date'];
+                $participants[$date] = ($participants[$date] ?? 0) + (int) $row['participants'];
+            }
+            ksort($participants);
+            return $this->buildLineChartPercentSeries($optionTitles, $dailyVotes, array_keys($participants), $participants);
+        }
+
         $age = $ageInterval ? User::getAgesByIntervalIndex($ageInterval) : null;
         $optionIds = array_keys($optionTitles);
 
@@ -1155,7 +1167,7 @@ class Poll extends ActiveRecord
     /**
      * Перетворює щоденні голоси на накопичувальні відсотки для Highcharts line.
      */
-    private function buildLineChartPercentSeries(array $optionTitles, array $dailyVotes, array $dates)
+    private function buildLineChartPercentSeries(array $optionTitles, array $dailyVotes, array $dates, array $participants = [])
     {
         $series = [];
         $runningTotals = array_fill_keys(array_keys($optionTitles), 0);
@@ -1166,17 +1178,19 @@ class Poll extends ActiveRecord
 
         $displayDates = [];
 
+        $totalForDate = 0;
         foreach ($dates as $date) {
-            $totalForDate = 0;
+            $totalForDate += $participants[$date] ?? 0;
 
             foreach ($optionTitles as $optionId => $title) {
                 $runningTotals[$optionId] += $dailyVotes[$optionId][$date] ?? 0;
-                $totalForDate += $runningTotals[$optionId];
+                if (!$participants) {
+                    $totalForDate += $dailyVotes[$optionId][$date] ?? 0;
+                }
             }
 
             if (empty($displayDates) && $totalForDate === 1) {
-                // Не показуємо стартову точку з одним голосом: вона завжди дає 100% одному варіанту
-                // і спотворює масштаб лінійного графіка, але сам голос лишається у накопиченні наступних днів.
+                // Перший учасник дає 100% кожній вибраній відповіді. Враховуємо його з наступної точки.
                 continue;
             }
 
@@ -1218,17 +1232,25 @@ class Poll extends ActiveRecord
         }
 
         foreach ($data as &$row) {
-            $row['percent'] = PollOption::getPercentRating($sum, $row['value']);
+            if (isset($counts['participants'])) {
+                $row['participants'] = $counts['participants'];
+            }
+            $row['percent'] = PollOption::getPercentRating($counts['participants'] ?? $sum, $row['value']);
         }
         unset($row);
 
-        $data[$maxIndex]['isMax'] = true;
+        if ($data) {
+            $data[$maxIndex]['isMax'] = true;
+        }
         return $data;
     }
 
     /** Count all options in at most two queries, preserving the chart filters. */
     private function getOptionVoteCounts(array $options, $sex = 0, $ageInterval = 0, $country = 0, $registration = 0, $region = 0): array
     {
+        if ($this->getAttribute('multiple_choice')) {
+            return MultipleChoiceVote::results($this, $sex, $ageInterval, $country, $registration, $region);
+        }
         $counts = ['registered' => [], 'guests' => []];
         if (empty($options)) {
             return $counts;
@@ -1708,7 +1730,7 @@ class Poll extends ActiveRecord
         $optionsTitles = [];
 
         $counts = $this->getOptionVoteCounts($options);
-        $votesTotal = $this->getCountPollOptionsVoters();
+        $votesTotal = $counts['participants'] ?? $this->getCountPollOptionsVoters();
         foreach ($options as $opt) {
             $optionVotes = (int) ($counts['registered'][$opt->id] ?? 0);
             $optionGuestVotes = (int) ($counts['guests'][$opt->id] ?? 0);
@@ -1774,8 +1796,8 @@ class Poll extends ActiveRecord
 
         return [
             'stats' => $stats,
-            'registeredVotes' => $registeredVotes,
-            'guestVotes' => $guestVotes,
+            'registeredVotes' => $counts['registeredVotes'] ?? $registeredVotes,
+            'guestVotes' => $counts['guestVotes'] ?? $guestVotes,
             'commentsCount' => $commentsCount,
             'mostPopular' => $mostPopular,
             'optionsListHtml' => $optionsListHtml,
@@ -1930,7 +1952,7 @@ class Poll extends ActiveRecord
                 ? $this->getChartData(0, 0, (int) $region['country_id'], 0, (int) $region['id']) : [],
         ];
         $totals = array_map(static function ($rows) {
-            return array_sum(array_column($rows, 'value'));
+            return reset($rows)['participants'] ?? array_sum(array_column($rows, 'value'));
         }, $groups);
         // Використовуємо ті самі суми, що є знаменниками відсотків, без додаткових запитів.
         $result = [

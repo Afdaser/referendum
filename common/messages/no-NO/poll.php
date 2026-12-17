@@ -1,6 +1,15 @@
 <?php
 
 return array(
+    'Для налаштування типу голосування застосуйте міграцію бази даних.' => 'Kjør databasemigreringen for å velge stemmetype.',
+    'Тип голосування' => 'Stemmetype',
+    'Один варіант' => 'Ett alternativ',
+    'Кілька варіантів' => 'Flere alternativer',
+    'Максимальна кількість відповідей' => 'Maksimalt antall svar',
+    'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.' => 'Angi minst 2, eller la feltet stå tomt for å tillate alle alternativene.',
+    'Опитування з кількома відповідями поки зберігається лише як чернетка.' => 'Avstemninger med flere svar kan foreløpig bare lagres som utkast.',
+    'Після отримання голосів тип і ліміт змінити не можна.' => 'Stemmetype og grense kan ikke endres etter at noen har stemt.',
+    'Без обмеження' => 'Ingen grense',
     'Чоловіки' => 'Menn',
     'Жінки' => 'Kvinner',
     'Результати за регіонами, статтю та віком' => 'Resultater etter region, kjønn og alder',

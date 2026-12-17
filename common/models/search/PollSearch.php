@@ -72,7 +72,7 @@ class PollSearch extends Poll
             ];
         }
 
-        $query = Poll::find();
+        $query = Poll::find()->singleChoice();
         // Для "Мої опитування" і "Актуальні для вас теми" контент доступний
         // лише авторизованим користувачам: гостям примусово повертаємо порожній набір.
         $isRestrictedGuestCategory = Yii::$app->user->isGuest
@@ -289,7 +289,7 @@ class PollSearch extends Poll
             $params['limit'] = Yii::$app->params['POLLS_LIMIT_MAIN_PAGE'];
         }
 		
-        $query = Poll::find();
+        $query = Poll::find()->singleChoice();
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([
@@ -346,7 +346,7 @@ class PollSearch extends Poll
             $params['limit'] = Yii::$app->params['POLLS_LIMIT_MAIN_PAGE'];
         }
 
-        $query = Poll::find();
+        $query = Poll::find()->singleChoice();
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([

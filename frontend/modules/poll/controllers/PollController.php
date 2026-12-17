@@ -346,7 +346,7 @@ class PollController extends \yii\web\Controller
 
         $option = PollOption::findOne(['id' => $id]);
 
-        if (!$option) {
+        if (!$option || !$option->poll || $option->poll->getAttribute('multiple_choice')) {
             throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.').'#dev02');
         }
 
@@ -635,7 +635,7 @@ class PollController extends \yii\web\Controller
         if (Yii::$app->request->isAjax){
             $id = intval(Yii::$app->request->post('id'));
             if($id){
-                $poll = Poll::findOne($id);
+                $poll = Poll::find()->where(['id' => $id])->singleChoice()->one();
                 if($poll){
                     $gender = intval(Yii::$app->request->post('gender'));
                     $ageInterval = intval(Yii::$app->request->post('age'));
@@ -684,7 +684,7 @@ class PollController extends \yii\web\Controller
         if($postData){
             if(isset($postData['id'])){
                 $id = intval($postData['id']);
-                if($poll = Poll::findOne($id)){
+                if($poll = Poll::find()->where(['id' => $id])->singleChoice()->one()){
                     if($poll->user_id == Yii::$app->user->identity->id && $poll->isEditable()){
                         $poll->setPollAttributes($postData);
                         if(isset($postData['options'])){

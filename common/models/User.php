@@ -555,7 +555,7 @@ class User extends BaseModelUser
     public static function getPollsCount($userId)
     {
 //        $count = $this->polls->count();
-        $count = Poll::find()->where(['user_id' => intval($userId)])->count();
+        $count = Poll::find()->where(['user_id' => intval($userId)])->singleChoice()->count();
         return $count;
     }
 

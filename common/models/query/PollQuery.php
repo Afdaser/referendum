@@ -14,6 +14,15 @@ use common\models\PollVoteCount;
 class PollQuery extends \yii\db\ActiveQuery
 {
 
+    /** Не показуємо чернетки з множинним вибором до запуску голосування. */
+    public function singleChoice()
+    {
+        if (Poll::getTableSchema()->getColumn('multiple_choice') !== null) {
+            $this->andWhere(['multiple_choice' => 0]);
+        }
+        return $this;
+    }
+
     public function published()
     {
         return $this->andWhere(['<>', 'status', Poll::POLL_STATUS_UNPUBLISHED]);

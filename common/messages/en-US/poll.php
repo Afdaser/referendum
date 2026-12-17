@@ -1,6 +1,15 @@
 <?php
 
 return array(
+    'Для налаштування типу голосування застосуйте міграцію бази даних.' => 'Run the database migration to configure the voting type.',
+    'Тип голосування' => 'Voting type',
+    'Один варіант' => 'Single choice',
+    'Кілька варіантів' => 'Multiple choice',
+    'Максимальна кількість відповідей' => 'Maximum number of answers',
+    'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.' => 'Enter 2 or more, or leave blank to allow all options.',
+    'Опитування з кількома відповідями поки зберігається лише як чернетка.' => 'Multiple-choice polls can currently only be saved as drafts.',
+    'Після отримання голосів тип і ліміт змінити не можна.' => 'The voting type and limit are locked once votes have been cast.',
+    'Без обмеження' => 'No limit',
     'Чоловіки' => 'Men',
     'Жінки' => 'Women',
     'Результати за регіонами, статтю та віком' => 'Results by region, sex and age',

@@ -3,7 +3,7 @@
 namespace backend\modules\poll\controllers;
 
 use common\models\PollFaq;
-use common\models\Poll;
+use backend\modules\poll\models\Poll;
 use common\models\User;
 use common\models\search\PollSearch;
 use Yii;

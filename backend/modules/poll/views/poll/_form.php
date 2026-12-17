@@ -20,6 +20,7 @@ use common\models\PollFaq;
     <?php $form = ActiveForm::begin(); ?>
 
     <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
+    <?= $this->render('_choice-settings', ['model' => $model, 'form' => $form]) ?>
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Мета-теги сторінки опитування</strong></div>
         <div class="panel-body">

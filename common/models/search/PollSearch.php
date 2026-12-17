@@ -72,7 +72,7 @@ class PollSearch extends Poll
             ];
         }
 
-        $query = Poll::find()->singleChoice();
+        $query = Poll::find()->andWhere(['<>', 'poll.status', Poll::POLL_STATUS_UNPUBLISHED]);
         // Для "Мої опитування" і "Актуальні для вас теми" контент доступний
         // лише авторизованим користувачам: гостям примусово повертаємо порожній набір.
         $isRestrictedGuestCategory = Yii::$app->user->isGuest
@@ -120,7 +120,6 @@ class PollSearch extends Poll
             $query->andFilterWhere(['>', 'date_add',  $dateFrom]);
         }
 
-        $query->andFilterWhere(['<>', 'status', Poll::POLL_STATUS_UNPUBLISHED]);
 //        $query->andFilterWhere(['<>', 'poll.id', Poll::HOLDER_PAGE_POLL_ID]);
 
         if (!empty($params['language'])) {
@@ -289,7 +288,7 @@ class PollSearch extends Poll
             $params['limit'] = Yii::$app->params['POLLS_LIMIT_MAIN_PAGE'];
         }
 		
-        $query = Poll::find()->singleChoice();
+        $query = Poll::find()->andWhere(['<>', 'poll.status', Poll::POLL_STATUS_UNPUBLISHED]);
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([
@@ -346,7 +345,7 @@ class PollSearch extends Poll
             $params['limit'] = Yii::$app->params['POLLS_LIMIT_MAIN_PAGE'];
         }
 
-        $query = Poll::find()->singleChoice();
+        $query = Poll::find()->andWhere(['<>', 'poll.status', Poll::POLL_STATUS_UNPUBLISHED]);
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([

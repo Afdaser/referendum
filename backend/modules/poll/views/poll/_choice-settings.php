@@ -29,7 +29,6 @@ $types = [0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', '�
                             ->hint(Yii::t('poll', 'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.')) ?>
                     </div>
                 </div>
-                <p class="text-info"><?= Yii::t('poll', 'Опитування з кількома відповідями поки зберігається лише як чернетка.') ?></p>
             </div>
         <?php endif; ?>
     </div>
@@ -38,21 +37,10 @@ $types = [0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', '�
 if (!$locked) {
     $this->registerJs(<<<'JS'
 var choiceMode = $('#poll-multiple_choice input[type=radio]');
-var draftFields = $('#poll-status, #poll-show_on_slider');
 function updateChoiceSettings() {
     var multiple = choiceMode.filter(':checked').val() === '1';
     $('#poll-choice-settings').prop('hidden', !multiple);
     $('#poll-choice_limit').prop('disabled', !multiple);
-    draftFields.each(function () {
-        if (multiple) {
-            if (this.dataset.originalValue === undefined) this.dataset.originalValue = this.value;
-            this.value = this.id === 'poll-status' ? '2' : '0';
-        } else if (this.dataset.originalValue !== undefined) {
-            this.value = this.dataset.originalValue;
-            delete this.dataset.originalValue;
-        }
-        this.readOnly = multiple;
-    });
 }
 choiceMode.on('change', updateChoiceSettings);
 updateChoiceSettings();

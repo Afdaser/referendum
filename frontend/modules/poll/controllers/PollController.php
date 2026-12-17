@@ -43,7 +43,7 @@ class PollController extends \yii\web\Controller
     {
         return array(
             array('allow',
-                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote', 'choice-test','change-vote','guest-sample','captcha','addComment'),
+                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote', 'vote-multiple', 'choice-test','change-vote','guest-sample','captcha','addComment'),
                 'users'=>array('*'),
             ),
             array('allow',
@@ -208,10 +208,26 @@ class PollController extends \yii\web\Controller
         }
 
 //		var_dump($poll->describe);
+        $report = [];
+        $locked = false;
+        $showResults = false;
+        $owned = !$guestSamplePending ? VoteChange::ownedVote($poll) : null;
+        $eligible = Yii::$app->user->isGuest || $poll->isActual();
+        if ($poll->getAttribute('multiple_choice') && !$guestSamplePending) {
+            $voted = $owned !== null || MultipleChoiceVote::hasVoted($poll);
+            $showResults = $voted || !$eligible;
+            $locked = $poll->choiceResultsLocked($voted);
+            if (!$locked && ($showResults || Yii::$app->request->get('results') === '1')) {
+                $report = $this->choiceResults($poll, ['view', 'id' => $poll->id, 'results' => 1]);
+            }
+        }
         return $this->render('view', [
             'poll'=>$poll,
-            'changeableVote' => !$guestSamplePending && (Yii::$app->user->isGuest || $poll->isActual())
-                ? VoteChange::ownedVote($poll) : null,
+            'choiceReport' => $report,
+            'choiceLocked' => $locked,
+            'sampleVoteId' => $pendingGuestVote && $poll->getAttribute('multiple_choice') ? $pendingGuestVote->id : null,
+            'choiceShowResults' => $showResults,
+            'changeableVote' => $eligible ? $owned : null,
             'guestSamplePending' => $guestSamplePending,
             'guestSampleStep' => $this->getGuestSampleStep($poll->id),
             'guestSampleTotalSteps' => $pendingGuestVote ? $pendingGuestVote->sampleStepCount : 2,
@@ -356,43 +372,63 @@ class PollController extends \yii\web\Controller
             }
             return $this->redirect(['choice-test', 'token' => $token], 303);
         }
-        $results = null;
-        $filters = [];
-        $selected = [];
-        if ($voted && !$pending) {
-            $country = Yii::$app->params['domainCountryCodes'][$request->hostName] ?? null;
-            $regions = [];
-            foreach ($poll->getVoteRegions($country) as $row) {
-                $regions[$row['id']] = $country ? $row['name'] : $row['name'] . ', ' . $row['country_name'];
-            }
-            $filters = [
-                'sex' => [Yii::t('poll', 'За статтю'), [
-                    User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки'),
-                ]],
-                'age' => [Yii::t('poll', 'Вік'), User::getUserAgeIntervalList()],
-                'region' => [Yii::t('poll', 'Регіон'), $regions],
-                'registration' => [Yii::t('poll', 'Реєстрація'), [
-                    1 => Yii::t('poll', 'Зареєстровані'), 2 => Yii::t('poll', 'Незареєстровані'),
-                ]],
-            ];
-            foreach ($filters as $name => [$label, $items]) {
-                $value = $request->get($name, '0');
-                $selected[$name] = is_scalar($value) && isset($items[$value]) ? (int) $value : 0;
-            }
-            $results = MultipleChoiceVote::results($poll, $selected['sex'], $selected['age'], 0,
-                $selected['registration'], $selected['region']);
-        }
+        $report = $voted && !$pending ? $this->choiceResults($poll, ['choice-test', 'token' => $token]) : [];
         return $this->renderPartial('choice-preview', [
             'poll' => $poll,
             'test' => true,
             'pending' => $pending,
             'step' => $pending ? $this->getGuestSampleStep($id) : null,
             'changeableVote' => $owned,
-            'results' => $results,
-            'filters' => $filters,
-            'selected' => $selected,
-            'testRoute' => ['choice-test', 'token' => $token],
+            'report' => $report,
         ]);
+    }
+
+    private function choiceResults(Poll $poll, array $route): array
+    {
+        $request = Yii::$app->request;
+        $selected = [];
+        $country = Yii::$app->params['domainCountryCodes'][$request->hostName] ?? null;
+        $regions = [];
+        foreach ($poll->getVoteRegions($country) as $row) {
+            $regions[$row['id']] = $country ? $row['name'] : $row['name'] . ', ' . $row['country_name'];
+        }
+        $filters = [
+            'sex' => [Yii::t('poll', 'За статтю'), [
+                User::SEX_MAN => Yii::t('poll', 'Чоловіки'), User::SEX_WOMAN => Yii::t('poll', 'Жінки'),
+            ]],
+            'age' => [Yii::t('poll', 'Вік'), User::getUserAgeIntervalList()],
+            'region' => [Yii::t('poll', 'Регіон'), $regions],
+            'registration' => [Yii::t('poll', 'Реєстрація'), [
+                1 => Yii::t('poll', 'Зареєстровані'), 2 => Yii::t('poll', 'Незареєстровані'),
+            ]],
+        ];
+        foreach ($filters as $name => [$label, $items]) {
+            $value = $request->get($name, '0');
+            $selected[$name] = is_scalar($value) && isset($items[$value]) ? (int) $value : 0;
+        }
+        $results = MultipleChoiceVote::results($poll, $selected['sex'], $selected['age'], 0,
+            $selected['registration'], $selected['region']);
+        return compact('poll', 'results', 'filters', 'selected', 'route');
+    }
+
+    public function actionVoteMultiple($id)
+    {
+        $request = Yii::$app->request;
+        if (!$request->isPost) {
+            throw new \yii\web\MethodNotAllowedHttpException();
+        }
+        $poll = Poll::find()->where(['id' => (int) $id])->published()->one();
+        if (!$poll || !$poll->getAttribute('multiple_choice')) {
+            throw new NotFoundHttpException();
+        }
+        if (!Yii::$app->user->isGuest && !$poll->isActual()) {
+            throw new \yii\web\ForbiddenHttpException();
+        }
+        if (!MultipleChoiceVote::hasVoted($poll) && !MultipleChoiceVote::cast($poll, $request->post('options'))
+            && !MultipleChoiceVote::hasVoted($poll)) {
+            Yii::$app->session->setFlash('choiceError', Yii::t('poll', 'Перевірте вибрані відповіді та спробуйте ще раз.'));
+        }
+        return $this->redirect(['view', 'id' => $poll->id, '#' => 'poll-options'], 303);
     }
 
     public function actionVote()
@@ -540,7 +576,9 @@ class PollController extends \yii\web\Controller
     {
         $request = Yii::$app->request;
         $vote = $this->getPendingGuestVote((int) $id);
-        if ($request->isPost && $vote && Poll::find()->singleChoice()->andWhere(['id' => (int) $id])->exists()) {
+        $poll = $vote ? Poll::find()->where(['id' => (int) $id])->published()->one() : null;
+        if ($request->isPost && $poll && (!$poll->getAttribute('multiple_choice')
+            || $request->post('vote_id') === (string) $vote->id)) {
             $this->saveGuestSample($vote);
         }
         return $this->redirect(['view', 'id' => (int) $id, '#' => 'poll-options']);

@@ -1,6 +1,8 @@
 <?php
 
 return array(
+    'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.' => 'Legg til minst to forskjellige svar. Grensen kan ikke overstige antall svar.',
+    'Результати стануть доступними після {count} голосів.' => 'Resultatene blir tilgjengelige etter {count} stemmer.',
     'Відкрити тестове голосування' => 'Åpne testavstemning',
     'Посилання діє годину. Голоси зберігаються в цій чернетці. Для тесту створіть окреме опитування.' => 'Lenken er gyldig i én time. Stemmene lagres i dette utkastet. Opprett en egen avstemning for testing.',
     'Перевірте вибрані відповіді та спробуйте ще раз.' => 'Sjekk svarene dine og prøv igjen.',

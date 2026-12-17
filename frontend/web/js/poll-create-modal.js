@@ -5,7 +5,34 @@ $(document).ready(function () {
         // Цей скрипт підключається тільки на сторінці /site/myPolls,
         // щоб не тягнути логіку створення опитувань на інші сторінки.
 
-        $('#new_poll_next_step1').click(function () {
+        var mode = document.getElementById('choice-mode');
+        var limit = document.getElementById('choice-limit');
+        function updateMode() {
+            var multiple = mode.value === '1';
+            limit.disabled = !multiple;
+            document.getElementById('choice-limit-field').hidden = !multiple;
+            document.getElementById('poll-chart-settings').hidden = multiple;
+        }
+        if (mode) {
+            mode.addEventListener('change', updateMode);
+            window.addEventListener('pageshow', updateMode);
+            updateMode();
+        }
+
+        $('#new_poll_next_step1').click(function (event) {
+            event.preventDefault();
+            if (mode && mode.value === '1') {
+                var answers = Array.from(mode.form.querySelectorAll('.variant_text'), function (input) {
+                    return input.value.trim();
+                }).filter(Boolean);
+                var distinct = new Set(answers).size;
+                var invalid = distinct < 2 || Number(limit.value) > distinct;
+                document.querySelector('#choice-limit-field [role=alert]').hidden = !invalid;
+                if (invalid || !limit.reportValidity()) {
+                    limit.focus();
+                    return;
+                }
+            }
             $('#poll_modal_content_step0').hide();
             $('#poll_modal_content_step1').show();
         });
@@ -115,6 +142,9 @@ $(document).ready(function () {
 
 // Глобальну функцію лишаємо сумісною зі старими inline-викликами з PHP-шаблонів.
 function refreshChart(popUpNum) {
+    if ($('#new_poll' + popUpNum + ' #choice-mode').val() === '1') {
+        return;
+    }
     function getRandomInt() {
         var min = 1;
         var max = 100;

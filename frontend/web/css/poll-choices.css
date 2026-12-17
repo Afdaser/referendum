@@ -78,16 +78,6 @@ body.choice-preview {
     .poll-choice input[type="checkbox"] { appearance: auto; }
     .poll-choice input:checked::after { display: none; }
 }
-.choice-preview .choice-result {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 0;
-    border-top: 1px solid #dce6e4;
-    overflow-wrap: anywhere;
-}
-.choice-preview .choice-result strong { color: #174c31; }
 .choice-filters {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
@@ -108,3 +98,34 @@ body.choice-preview {
 }
 .choice-filters .poll-choices-actions { grid-column: 1 / -1; margin: 0; }
 .choice-filters a { color: #176b38; }
+.choice-public { padding: 16px; clear: both; overflow-wrap: anywhere; }
+.choice-public .choice-link { display: inline-block; padding: 12px 0; color: #176b38; }
+.choice-public .choice-result, .choice-preview .choice-result {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+    padding: 8px 0 14px;
+    background: linear-gradient(to right, #23814b var(--share), #e6efeb var(--share)) left bottom / 100% 6px no-repeat;
+}
+.choice-result strong { color: #174c31; white-space: nowrap; }
+.choice-settings { margin: 18px 0; padding: 14px; background: #f4f9f5; border-radius: 10px; }
+.choice-settings label { display: block; color: #174c31; }
+.choice-settings select, .choice-settings input[type=number] {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #adcaba;
+    border-radius: 8px;
+    padding: 8px;
+    background: white;
+    font: inherit;
+}
+#choice-limit-field { margin-top: 12px; }
+#choice-limit-field small { display: block; margin-top: 6px; }
+#choice-limit-field [role=alert] { color: #a52a2a; }
+#poll-chart-settings[hidden], #choice-limit-field[hidden] { display: none; }
+#poll-chart-settings .tab_visual, #poll-chart-settings .tab-pane { max-width: 100%; }
+#poll-chart-settings .tab_visual { overflow-x: auto; }

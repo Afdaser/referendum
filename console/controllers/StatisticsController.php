@@ -48,7 +48,7 @@ class StatisticsController extends Controller
     private function buildSnapshot(?int $languageId, int $updatedAt): array
     {
         $users = User::find()->alias('user');
-        $polls = Poll::find()->alias('poll')->singleChoice();
+        $polls = Poll::find()->alias('poll')->published();
         // Враховуємо опубліковані коментарі та відповіді, зокрема гостьові.
         $comments = PollComment::find()->alias('comment')
             ->innerJoin('{{%poll}} poll', 'poll.id = comment.poll_id')
@@ -60,10 +60,8 @@ class StatisticsController extends Controller
             ->innerJoin('{{%poll_option}} option', 'option.id = vote.option_id')
             ->innerJoin('{{%poll}} poll', 'poll.id = option.poll_id');
 
-        if (Poll::getTableSchema()->getColumn('multiple_choice') !== null) {
-            $registeredVotes->andWhere(['poll.multiple_choice' => 0]);
-            $guestVotes->andWhere(['poll.multiple_choice' => 0]);
-        }
+        $registeredVotes->andWhere(['<>', 'poll.status', Poll::POLL_STATUS_UNPUBLISHED]);
+        $guestVotes->andWhere(['<>', 'poll.status', Poll::POLL_STATUS_UNPUBLISHED]);
 
         if ($languageId !== null) {
             // DISTINCT не дає повторно врахувати користувача з дубльованим мовним зв'язком.

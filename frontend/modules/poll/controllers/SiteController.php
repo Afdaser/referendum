@@ -416,20 +416,45 @@ class SiteController extends Controller
     protected function processCreatePoll()
     {
         $postData = Yii::$app->request->post('Poll');
-        if($postData){
-            $poll = new Poll;
-            $poll->setPollAttributes($postData);
-            $options = array();
-
-            if(isset($postData['options'])){
-                $options = $postData['options'];
+        if (!is_array($postData) || Yii::$app->user->isGuest) {
+            return null;
+        }
+        $poll = new Poll();
+        $poll->setPollAttributes($postData);
+        $options = $postData['options'] ?? [];
+        if (($postData['multiple_choice'] ?? '0') === '1') {
+            $limit = $postData['choice_limit'] ?? '';
+            if (!is_array($options) || !$poll->hasAttribute('multiple_choice')) {
+                throw new \yii\web\BadRequestHttpException();
             }
+            $options = array_filter(array_map(static function ($title) {
+                return is_string($title) ? trim($title) : '';
+            }, $options), 'strlen');
+            $options = array_values(array_unique($options));
+            if (count($options) < 2 || ($limit !== '' && filter_var($limit, FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 2, 'max_range' => count($options)]]) === false)) {
+                Yii::$app->session->setFlash('error', Yii::t('poll', 'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.'));
+                return null;
+            }
+            $poll->multiple_choice = 1;
+            $poll->choice_limit = $limit === '' ? null : (int) $limit;
+            $poll->result_type = 1;
+        }
 
-            if($poll->validate() && $poll->save()){
+        try {
+            return Poll::getDb()->transaction(static function () use ($poll, $options, $postData) {
+                if (!$poll->save()) {
+                    return null;
+                }
                 $poll->createNewPollOptions($options);
-                $poll->createNewPollTags($postData['tags']);
+                if (!empty($postData['tags'])) {
+                    $poll->createNewPollTags($postData['tags']);
+                }
                 return $poll;
-            }
+            });
+        } catch (\yii\base\InvalidArgumentException $e) {
+            Yii::$app->session->setFlash('error', Html::encode($e->getMessage()));
+            return null;
         }
     }
 }

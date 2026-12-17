@@ -3,11 +3,13 @@ use yii\helpers\Html;
 use frontend\helpers\Url;
 /** @var common\models\Poll $poll */
 /** @var common\models\PollVote $changeableVote */
-$this->registerJsFile('@web/js/vote-reset.js', [
-    'depends' => [\frontend\assets\AppAsset::class], 'appendTimestamp' => true,
-]);
+if (empty($resetHere)) {
+    $this->registerJsFile('@web/js/vote-reset.js', [
+        'depends' => [\frontend\assets\AppAsset::class], 'appendTimestamp' => true,
+    ]);
+}
 ?>
-<form class="vote-reset-form" method="post" action="<?= Url::toRoute(['/poll/poll/change-vote', 'id' => $poll->id]) ?>">
+<form class="vote-reset-form" method="post" action="<?= !empty($resetHere) ? '' : Url::toRoute(['/poll/poll/change-vote', 'id' => $poll->id]) ?>">
     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
     <?= Html::hiddenInput('vote_id', (int) $changeableVote->id) ?>
     <?= Html::hiddenInput('confirm', '0') ?>

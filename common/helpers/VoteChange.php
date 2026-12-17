@@ -8,7 +8,14 @@ use common\models\PollVote;
 /** Право скинути голос підтверджує акаунт або серверна сесія, а не спільний IP. */
 class VoteChange
 {
+    public const SAMPLE_PREFIX = 'guest-vote-sample-v2:';
     private const SESSION_PREFIX = 'owned-guest-vote:';
+
+    public static function startGuestSample(int $pollId, int $voteId): void
+    {
+        Yii::$app->session->set(self::SAMPLE_PREFIX . $pollId, $voteId);
+        Yii::$app->session->remove(self::SAMPLE_PREFIX . $pollId . ':step');
+    }
 
     public static function rememberGuestVote(int $pollId, int $voteId): void
     {
@@ -30,7 +37,7 @@ class VoteChange
         }
         $voteId = Yii::$app->session->get(self::SESSION_PREFIX . $poll->id);
         // Сумісність із голосом, для якого в цій самій сесії ще заповнюється вибірка.
-        $voteId = $voteId ?: Yii::$app->session->get('guest-vote-sample-v2:' . $poll->id);
+        $voteId = $voteId ?: Yii::$app->session->get(self::SAMPLE_PREFIX . $poll->id);
         if (!$voteId) {
             return null;
         }

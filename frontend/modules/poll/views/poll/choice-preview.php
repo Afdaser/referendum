@@ -10,6 +10,12 @@ $title = Html::encode(Html::decode($poll->title));
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $title ?></title>
+    <?php if (isset($pending)): ?>
+        <?= Html::cssFile('@web/css/custom.css') ?>
+    <?php elseif (isset($changeableVote)): ?>
+        <?= Html::cssFile('@web/css/main.css') ?>
+        <?= Html::cssFile('@web/css/font-awesome.css') ?>
+    <?php endif; ?>
     <?php // На окремому домені адмінки немає публічних URL фронтенду. ?>
     <?= Html::style(file_get_contents(Yii::getAlias('@frontend/web/css/poll-choices.css'))) ?>
 </head>
@@ -20,7 +26,17 @@ $title = Html::encode(Html::decode($poll->title));
         : Yii::t('poll', 'Попередній перегляд. Голоси не зберігаються.') ?></p>
     <article class="poll_block poll_view_page">
         <div class="poll_view_title_row"><h1><?= $title ?></h1></div>
-        <?php if (isset($results)): ?>
+        <?php if (isset($pending)): ?>
+            <?= $this->render('guest-sample', [
+                'poll' => $poll, 'step' => $step, 'totalSteps' => $pending->sampleStepCount,
+                'sampleVoteId' => $pending->id,
+            ]) ?>
+        <?php elseif (isset($results)): ?>
+            <?php if (isset($changeableVote)): ?>
+                <?= $this->render('change-vote', [
+                    'poll' => $poll, 'changeableVote' => $changeableVote, 'resetHere' => true,
+                ]) ?>
+            <?php endif; ?>
             <p><strong><?= Yii::t('poll', 'Учасників: {people}. Вибрано відповідей: {choices}.', [
                 'people' => $results['participants'], 'choices' => $results['selections'],
             ]) ?></strong></p>
@@ -39,6 +55,10 @@ $title = Html::encode(Html::decode($poll->title));
         <?php endif; ?>
     </article>
 </main>
-<?= Html::script(file_get_contents(Yii::getAlias('@frontend/web/js/poll-choices.js'))) ?>
+<?php if (isset($results, $changeableVote)): ?>
+    <?= Html::jsFile('@web/js/vote-reset.js') ?>
+<?php elseif (!isset($pending) && !isset($results)): ?>
+    <?= Html::script(file_get_contents(Yii::getAlias('@frontend/web/js/poll-choices.js'))) ?>
+<?php endif; ?>
 </body>
 </html>

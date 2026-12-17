@@ -1,19 +1,6 @@
 <?php
 use yii\helpers\Html;
 ?>
-<?= Html::beginForm($route, 'get', ['class' => 'choice-filters']) ?>
-    <?php foreach ($filters as $name => [$label, $items]): ?>
-        <?php if ($items): ?>
-            <label><?= Html::encode($label) ?>
-                <?= Html::dropDownList($name, $selected[$name], [0 => Yii::t('poll', 'Всі')] + $items) ?>
-            </label>
-        <?php endif; ?>
-    <?php endforeach; ?>
-    <div class="poll-choices-actions">
-        <?= Html::submitButton(Yii::t('poll', 'Показати голоси')) ?>
-        <?= Html::a(Yii::t('poll', 'Очистити'), $route) ?>
-    </div>
-<?= Html::endForm() ?>
 <?php if (!$results['participants']): ?>
     <p role="status"><?= Yii::t('poll', 'Недостатньо даних') ?></p>
 <?php else: ?>

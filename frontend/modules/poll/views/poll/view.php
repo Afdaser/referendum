@@ -188,6 +188,11 @@ JS
                             <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
                         </div>
                     </div>
+<?php if (!empty($choiceReport)): ?>
+                    <?= $this->render('choice-filters', $choiceReport) ?>
+<?php endif; ?>
+<?php elseif ($multiple && !empty($choiceReport)): ?>
+                    <?= $this->render('choice-filters', $choiceReport) ?>
 <?php elseif (!$multiple): ?>
                     <div class="show_voices_b">
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">

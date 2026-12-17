@@ -78,26 +78,6 @@ body.choice-preview {
     .poll-choice input[type="checkbox"] { appearance: auto; }
     .poll-choice input:checked::after { display: none; }
 }
-.choice-filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-    gap: 12px;
-    margin: 12px 0 20px;
-}
-.choice-filters label { min-width: 0; color: #174c31; }
-.choice-filters select {
-    display: block;
-    width: 100%;
-    margin-top: 4px;
-    padding: 8px;
-    min-height: 44px;
-    border: 1px solid #adcaba;
-    border-radius: 8px;
-    background: white;
-    font: inherit;
-}
-.choice-filters .poll-choices-actions { grid-column: 1 / -1; margin: 0; }
-.choice-filters a { color: #176b38; }
 .choice-public { padding: 16px; clear: both; overflow-wrap: anywhere; }
 .choice-public .choice-link { display: inline-block; padding: 12px 0; color: #176b38; }
 .choice-public .choice-result, .choice-preview .choice-result {

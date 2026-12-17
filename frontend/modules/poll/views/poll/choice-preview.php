@@ -1,5 +1,6 @@
 <?php
 use yii\helpers\Html;
+Yii::$app->language = 'uk-UA';
 
 /** @var common\models\Poll $poll */
 $title = Html::encode(Html::decode($poll->title));
@@ -10,10 +11,11 @@ $title = Html::encode(Html::decode($poll->title));
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $title ?></title>
+    <?= Html::style(file_get_contents(Yii::getAlias('@frontend/web/css/bootstrap.min.css'))) ?>
+    <?= Html::style(file_get_contents(Yii::getAlias('@frontend/web/css/main.css'))) ?>
     <?php if (isset($pending)): ?>
         <?= Html::cssFile('@web/css/custom.css') ?>
     <?php elseif (isset($changeableVote)): ?>
-        <?= Html::cssFile('@web/css/main.css') ?>
         <?= Html::cssFile('@web/css/font-awesome.css') ?>
     <?php endif; ?>
     <?php // На окремому домені адмінки немає публічних URL фронтенду. ?>
@@ -22,8 +24,8 @@ $title = Html::encode(Html::decode($poll->title));
 <body class="choice-preview">
 <main>
     <p class="choice-preview-note"><?= $test
-        ? Yii::t('poll', 'Тестове голосування. Голоси зберігаються.')
-        : Yii::t('poll', 'Попередній перегляд. Голоси не зберігаються.') ?></p>
+        ? 'Тестове голосування. Голоси зберігаються.'
+        : 'Попередній перегляд. Голоси не зберігаються.' ?></p>
     <article class="poll_block poll_view_page">
         <div class="poll_view_title_row"><h1><?= $title ?></h1></div>
         <?php if (isset($pending)): ?>
@@ -37,7 +39,7 @@ $title = Html::encode(Html::decode($poll->title));
                     'poll' => $poll, 'changeableVote' => $changeableVote, 'resetHere' => true,
                 ]) ?>
             <?php endif; ?>
-            <?= $this->render('choice-results', $report) ?>
+            <div class="container_graph poll-choice-results"><?= $this->render('choice-results', $report) ?></div>
         <?php else: ?>
             <?= $test ? Html::beginForm('', 'post') : '' ?>
             <?= $this->renderFile('@frontend/modules/poll/views/poll/multiple-choices.php', ['poll' => $poll, 'submit' => $test]) ?>

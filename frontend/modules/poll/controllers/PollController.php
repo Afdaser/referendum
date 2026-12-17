@@ -354,7 +354,6 @@ class PollController extends \yii\web\Controller
             throw new NotFoundHttpException();
         }
 
-        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
         $request = Yii::$app->request;
         $owned = VoteChange::ownedVote($poll);
         $voted = $owned !== null || MultipleChoiceVote::hasVoted($poll);

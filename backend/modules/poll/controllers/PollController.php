@@ -52,7 +52,6 @@ class PollController extends Controller
     public function actionChoicePreview($id)
     {
         $poll = $this->choiceDraft($id);
-        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
         return $this->renderPartial('@frontend/modules/poll/views/poll/choice-preview.php', ['poll' => $poll, 'test' => false]);
     }
 

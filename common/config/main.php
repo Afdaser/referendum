@@ -40,6 +40,10 @@ return [
             'class' => \yii\caching\FileCache::class,
             'cachePath' => '@common/runtime/statistics',
         ],
+        'choiceTestCache' => [
+            'class' => \yii\caching\FileCache::class,
+            'cachePath' => '@common/runtime/choice-tests',
+        ],
         'authManager' => [
             'class' => \dektrium\rbac\components\DbManager::class,
             'itemTable' => '{{%auth_item}}',

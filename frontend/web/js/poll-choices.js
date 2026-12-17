@@ -19,7 +19,9 @@
 
         group.addEventListener('change', update);
         button.addEventListener('click', function () {
-            message.textContent = group.dataset.previewMessage;
+            if (button.type === 'button') {
+                message.textContent = group.dataset.previewMessage;
+            }
         });
         update();
         window.addEventListener('pageshow', update);

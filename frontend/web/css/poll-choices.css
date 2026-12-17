@@ -78,3 +78,13 @@ body.choice-preview {
     .poll-choice input[type="checkbox"] { appearance: auto; }
     .poll-choice input:checked::after { display: none; }
 }
+.choice-preview .choice-result {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid #dce6e4;
+    overflow-wrap: anywhere;
+}
+.choice-preview .choice-result strong { color: #174c31; }

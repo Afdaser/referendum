@@ -22,7 +22,7 @@ $limit = min($count, (int) $poll->choice_limit ?: $count);
         </label>
     <?php endforeach; ?>
     <div class="poll-choices-actions">
-        <button type="button" disabled><?= Yii::t('poll', 'Проголосувати') ?></button>
+        <button type="<?= !empty($test) ? 'submit' : 'button' ?>" disabled><?= Yii::t('poll', 'Проголосувати') ?></button>
         <span aria-live="polite"><?= Yii::t('poll', 'Вибрано') ?> <b>0</b> / <?= $limit ?></span>
     </div>
     <div class="poll-choices-message" role="status"></div>

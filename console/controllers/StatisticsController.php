@@ -60,6 +60,11 @@ class StatisticsController extends Controller
             ->innerJoin('{{%poll_option}} option', 'option.id = vote.option_id')
             ->innerJoin('{{%poll}} poll', 'poll.id = option.poll_id');
 
+        if (Poll::getTableSchema()->getColumn('multiple_choice') !== null) {
+            $registeredVotes->andWhere(['poll.multiple_choice' => 0]);
+            $guestVotes->andWhere(['poll.multiple_choice' => 0]);
+        }
+
         if ($languageId !== null) {
             // DISTINCT не дає повторно врахувати користувача з дубльованим мовним зв'язком.
             $users

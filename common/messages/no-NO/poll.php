@@ -1,6 +1,12 @@
 <?php
 
 return array(
+    'Відкрити тестове голосування' => 'Åpne testavstemning',
+    'Посилання діє годину. Голоси зберігаються в цій чернетці. Для тесту створіть окреме опитування.' => 'Lenken er gyldig i én time. Stemmene lagres i dette utkastet. Opprett en egen avstemning for testing.',
+    'Перевірте вибрані відповіді та спробуйте ще раз.' => 'Sjekk svarene dine og prøv igjen.',
+    'Тестове голосування. Голоси зберігаються.' => 'Testavstemning. Stemmene lagres.',
+    'Учасників: {people}. Вибрано відповідей: {choices}.' => 'Deltakere: {people}. Antall valgte svar: {choices}.',
+    'Відсотки показують частку учасників, які вибрали кожну відповідь. Сума може перевищувати 100%.' => 'Prosentene viser hvor stor andel av deltakerne som valgte hvert svar. Summen kan overstige 100 %.',
     'Переглянути голосування' => 'Forhåndsvis avstemningen',
     'Попередній перегляд. Голоси не зберігаються.' => 'Forhåndsvisning. Stemmer lagres ikke.',
     'Для перегляду додайте щонайменше два опубліковані варіанти відповіді.' => 'Legg til minst to publiserte svaralternativer for å forhåndsvise avstemningen.',

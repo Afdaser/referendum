@@ -1,6 +1,15 @@
 <?php
 
 return array(
+    'Переглянути голосування' => 'Forhåndsvis avstemningen',
+    'Попередній перегляд. Голоси не зберігаються.' => 'Forhåndsvisning. Stemmer lagres ikke.',
+    'Для перегляду додайте щонайменше два опубліковані варіанти відповіді.' => 'Legg til minst to publiserte svaralternativer for å forhåndsvise avstemningen.',
+    'Ліміт вичерпано. Зніміть позначку, щоб вибрати іншу відповідь.' => 'Grensen er nådd. Fjern et valg for å velge et annet svar.',
+    'Вибір перевірено. Голос не записано.' => 'Valget er kontrollert. Ingen stemme ble registrert.',
+    'Виберіть до {limit} варіантів' => 'Velg opptil {limit} alternativer',
+    'Виберіть один або кілька варіантів' => 'Velg ett eller flere alternativer',
+    'Проголосувати' => 'Stem',
+    'Вибрано' => 'Valgt',
     'Для налаштування типу голосування застосуйте міграцію бази даних.' => 'Kjør databasemigreringen for å velge stemmetype.',
     'Тип голосування' => 'Stemmetype',
     'Один варіант' => 'Ett alternativ',

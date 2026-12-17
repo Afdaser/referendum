@@ -4,6 +4,15 @@
 
 
 return array(
+    'Переглянути голосування' => 'Preview voting',
+    'Попередній перегляд. Голоси не зберігаються.' => 'Preview only. Votes are not saved.',
+    'Для перегляду додайте щонайменше два опубліковані варіанти відповіді.' => 'Add at least two published answer options to preview voting.',
+    'Ліміт вичерпано. Зніміть позначку, щоб вибрати іншу відповідь.' => 'Limit reached. Uncheck an answer to choose another.',
+    'Вибір перевірено. Голос не записано.' => 'Selection checked. No vote was recorded.',
+    'Виберіть до {limit} варіантів' => 'Select up to {limit} options',
+    'Виберіть один або кілька варіантів' => 'Select one or more options',
+    'Проголосувати' => 'Vote',
+    'Вибрано' => 'Selected',
     'Для налаштування типу голосування застосуйте міграцію бази даних.' => 'Run the database migration to configure the voting type.',
     'Тип голосування' => 'Voting type',
     'Один варіант' => 'Single choice',

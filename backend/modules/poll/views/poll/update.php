@@ -12,6 +12,7 @@ $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Polls'), 'url' => ['
 $this->params['breadcrumbs'][] = ['label' => $model->title, 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Update');
 ?>
+<?= $this->render('_choice-preview-link', ['model' => $model]) ?>
 <?= $this->render('_region-image', ['model' => $model]) ?>
 
 <div class="poll-update">

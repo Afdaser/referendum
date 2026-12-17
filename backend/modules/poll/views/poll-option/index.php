@@ -27,6 +27,9 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= Html::a(Yii::t('app', 'Create Poll option'), ['create', 'poll_id' => $selectedPollId ?: null], ['class' => 'btn btn-success']) ?>
     </p>
 
+    <?php if ($selectedPollId && ($selectedPoll = Poll::findOne($selectedPollId))): ?>
+        <?= $this->render('../poll/_choice-preview-link', ['model' => $selectedPoll]) ?>
+    <?php endif; ?>
     <?php Pjax::begin(); ?>
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
 

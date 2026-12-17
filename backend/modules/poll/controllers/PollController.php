@@ -37,6 +37,23 @@ class PollController extends Controller
         );
     }
 
+    public function actionChoicePreview($id)
+    {
+        if (Yii::$app->user->isGuest || !Yii::$app->user->identity->isAdmin) {
+            throw new \yii\web\ForbiddenHttpException();
+        }
+        $poll = $this->findModel($id);
+        if (!$poll->getAttribute('multiple_choice') || (int) $poll->status !== Poll::POLL_STATUS_UNPUBLISHED) {
+            throw new NotFoundHttpException();
+        }
+
+        $headers = Yii::$app->response->headers;
+        $headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $headers->set('Cache-Control', 'private, no-store');
+        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
+        return $this->renderPartial('choice-preview', ['poll' => $poll]);
+    }
+
     public function actionGenerateRegionImage($id)
     {
         return $this->regionImageAction($id, false);

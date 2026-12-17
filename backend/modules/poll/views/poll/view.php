@@ -13,6 +13,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
 $qtyOptions = count($model->pollOptions);
 ?>
+<?= $this->render('_choice-preview-link', ['model' => $model]) ?>
 <?= $this->render('_region-image', ['model' => $model]) ?>
 
 <div class="poll-view">

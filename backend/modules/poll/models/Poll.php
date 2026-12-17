@@ -5,7 +5,7 @@ namespace backend\modules\poll\models;
 use common\models\PollVote;
 use Yii;
 
-/** Налаштування вибору доступні для редагування лише у формі адмінки. */
+/** Редагування типу голосування в адмінці. */
 class Poll extends \common\models\Poll
 {
     public function init()
@@ -46,10 +46,7 @@ class Poll extends \common\models\Poll
         if (!$this->hasAttribute('multiple_choice')) {
             return parent::beforeValidate();
         }
-        if ($this->multiple_choice) {
-            $this->status = self::POLL_STATUS_UNPUBLISHED;
-            $this->show_on_slider = 0;
-        } else {
+        if (!$this->multiple_choice) {
             $this->choice_limit = null;
         }
 

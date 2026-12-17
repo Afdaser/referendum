@@ -13,9 +13,11 @@ use yii\helpers\Json;
 /* @var string|null $pageHeading */
 /* @var bool $guestSamplePending */
 
+$multiple = (bool) $poll->getAttribute('multiple_choice');
+$choiceLocked = $choiceLocked ?? false;
 $guestSamplePending = $guestSamplePending ?? false;
 $changeableVote = $changeableVote ?? null;
-$showChangeVote = $changeableVote !== null && $poll->isShowResult();
+$showChangeVote = $changeableVote !== null && ($multiple || $poll->isShowResult());
 $locationCountryCode = \common\helpers\VoteLocations::countryForHost(Yii::$app->request->hostName);
 $locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна'][$locationCountryCode] ?? null;
 
@@ -68,7 +70,7 @@ JS
             </div>
             <div class="inner_b_chart">
                 <div class="poll_block poll_view_page" itemscope itemtype="https://schema.org/DiscussionForumPosting">
-<?php $regionImage = \common\helpers\PollRegionImage::info((int) $poll->id); ?>
+<?php $regionImage = $choiceLocked ? null : \common\helpers\PollRegionImage::info((int) $poll->id); ?>
 <?php if ($regionImage): ?>
                     <?= Html::tag('link', '', ['itemprop' => 'image', 'href' => Yii::$app->request->hostInfo . $regionImage['url']]); ?>
 <?php endif; ?>
@@ -112,7 +114,14 @@ JS
 <?php endif; ?>
 <?php if ($guestSamplePending): ?>
                         <div id="poll-options" class="poll_options_block">
-                            <?= $this->render('guest-sample', ['poll' => $poll, 'step' => $guestSampleStep ?? 1, 'totalSteps' => $guestSampleTotalSteps ?? 2]); ?>
+                            <?= $this->render('guest-sample', ['poll' => $poll, 'step' => $guestSampleStep ?? 1, 'totalSteps' => $guestSampleTotalSteps ?? 2, 'sampleVoteId' => $sampleVoteId ?? null]); ?>
+                        </div>
+<?php elseif ($multiple): ?>
+                        <div id="poll-options">
+                            <?= $this->render('choice-public', [
+                                'poll' => $poll, 'report' => $choiceReport, 'locked' => $choiceLocked,
+                                'showResults' => $choiceShowResults,
+                            ]) ?>
                         </div>
 <?php else: ?>
 <?php $chartData = $poll->getChartData();?>
@@ -141,7 +150,7 @@ JS
                             <a href="<?= $pollTag->url ?>" class="link_poll">#<?= $pollTag->name ?></a>
 <?php endforeach; ?>
                         </div>
-<?php if (!$guestSamplePending): ?>
+<?php if (!$guestSamplePending && !$multiple): ?>
 <?php
                         $chartTypes = [
                         ['pie_chart', 'pie', 3, Yii::t('poll', 'Показати кругову діаграму')],
@@ -173,6 +182,13 @@ JS
                     <?php if ($message = Yii::$app->session->getFlash('voteChangeMessage')): ?>
                         <div class="alert alert-info" role="status"><?= Html::encode($message) ?></div>
                     <?php endif; ?>
+<?php if ($multiple && $showChangeVote): ?>
+                    <div class="show_voices_b">
+                        <div class="title_show_voice clearfix title_show_voice--revote">
+                            <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
+                        </div>
+                    </div>
+<?php elseif (!$multiple): ?>
                     <div class="show_voices_b">
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
@@ -228,6 +244,7 @@ JS
                             </div>
                         </div>
                     </div>
+<?php endif; ?>
 <?php endif; ?>
                     <div class="bottom_poll_b clearfix">
                         <span class="item_bottom_poll author-block" itemprop="author" itemscope itemtype="https://schema.org/Person">
@@ -345,7 +362,7 @@ JS
                                 </div>
                             </div>
                         </div>
-<?php if (!$guestSamplePending): ?>
+<?php if (!$guestSamplePending && !$choiceLocked): ?>
                         <div class="info_block">
 <?php
                             // Дозволяємо перевизначити стандартний блок статистики через адмінку.
@@ -353,7 +370,7 @@ JS
                             $customInfoBlock = $poll->getStaticInfoBlock($infoBlockData);
                             $faqList = $poll->getFaqList();
                             ?>
-<?php if ($poll->getAttribute('multiple_choice')): ?>
+<?php if ($multiple && empty($choiceReport)): ?>
                             <p><?= Yii::t('poll', 'Відсотки показують частку учасників, які вибрали кожну відповідь. Сума може перевищувати 100%.') ?></p>
 <?php endif; ?>
 <?php if ($customInfoBlock !== null): ?>

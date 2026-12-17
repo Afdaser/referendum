@@ -27,9 +27,12 @@ use common\models\User;
                 <?php endif;?>
             </div>
             <?php // Готуємо дані для графіків, щоб їх можна було використати нижче. ?>
+            <?php $multiple = (bool) $poll->getAttribute('multiple_choice'); ?>
+            <?php if (!$multiple): ?>
             <?php $chartData = $poll->getChartData();?>
             <?php $bar = StringHelper::formatForBar($chartData); ?>
             <?php $pie = StringHelper::formatForPie($chartData); ?>
+            <?php endif; ?>
             <div class="poll_heading_b clearfix">
                 <div class="left_rating_b">
                     <?php // Кнопки рейтингу лишають класи та data-id для наявних jQuery-обробників. ?>
@@ -44,6 +47,9 @@ use common\models\User;
                 </div>
             </div>
             <div class="middle_name_poll_b clearfix">
+                <?php if ($multiple): ?>
+                    <?= $this->renderFile('@frontend/modules/poll/views/poll/choice-public.php', ['poll' => $poll, 'card' => true]) ?>
+                <?php else: ?>
                 <?php if(!$poll->isShowResult()):?>
                     <div class="inner_block_chosen">
                         <?= $this->render('//poll/options', ['poll' => $poll, 'chartData'=>$chartData, 'bar'=>$bar, 'pie'=>$pie]); ?>
@@ -61,6 +67,7 @@ use common\models\User;
                         <?= $this->render('//poll/options', ['poll' => $poll, 'chartData'=>$chartData, 'bar'=>$bar, 'pie'=>$pie]); ?>
                     </div>
                 <?php endif;?>
+                <?php endif; ?>
             </div>
             <div class="bottom_poll_b clearfix">
                 <span class="item_bottom_poll"><?= Yii::t('poll', 'Користувач'); ?>: <?= User::getUserName($poll->user_id); ?></span>

@@ -142,7 +142,7 @@ class SitemapController extends Controller
             // Беремо останню зміну самого опитування, без додаткових обчислень і перевірок.
             ->select(['p.id', 'p.poll_language_id', 'p.updated_at'])
             ->from('poll p')
-            ->singleChoice()
+            ->published()
             ->orderBy(['p.updated_at' => SORT_DESC ])
             ->asArray()->all();
 

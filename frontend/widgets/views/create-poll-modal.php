@@ -12,6 +12,7 @@ use common\models\Country;
 <?= (YII_ENV != 'dev') ? '' : "<!-- #DEV2404_MX01 \n" . __FILE__ . "\n -->"; ?>
 <?php
 $model = $pollModel;
+$this->registerCssFile('@web/css/poll-choices.css', ['appendTimestamp' => true]);
 
 /*
  *     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken); ?>
@@ -49,6 +50,23 @@ $model = $pollModel;
                     <?php /* <?= $form->field($model, 'describe')->textarea(['rows' => 2]) /* */ ?>
                 </div>
 
+                <?php if (\common\models\Poll::getTableSchema()->getColumn('multiple_choice')): ?>
+                    <div class="choice-settings">
+                        <label for="choice-mode"><?= Yii::t('poll', 'Тип голосування') ?></label>
+                        <?= Html::dropDownList('Poll[multiple_choice]', 0, [
+                            0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', 'Кілька варіантів'),
+                        ], ['id' => 'choice-mode']) ?>
+                        <div id="choice-limit-field" hidden>
+                            <label for="choice-limit"><?= Yii::t('poll', 'Максимальна кількість відповідей') ?></label>
+                            <?= Html::input('number', 'Poll[choice_limit]', '', [
+                                'id' => 'choice-limit', 'min' => 2, 'step' => 1, 'disabled' => true,
+                                'placeholder' => Yii::t('poll', 'Без обмеження'), 'aria-describedby' => 'choice-limit-hint',
+                            ]) ?>
+                            <small id="choice-limit-hint"><?= Yii::t('poll', 'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.') ?></small>
+                            <p role="alert" hidden><?= Yii::t('poll', 'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.') ?></p>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <div class="title_modal"><?= Yii::t('poll', 'Варіанти відповіді'); ?></div>
                 <?php if (isset($model->pollOptions) && count($model->pollOptions) > 0): ?>
                     <?php foreach ($model->pollOptions as $index => $option): ?>
@@ -101,7 +119,7 @@ $model = $pollModel;
                     <textarea name="Poll[tags]"><?php if (isset($model->Tags)) echo StringHelper::tagsToString($model->Tags); ?></textarea>
                 </div>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" id="poll-chart-settings">
                 <div class="title_modal"><?= Yii::t('poll', 'Відображення результатів'); ?></div>
                 <div class="sub_title_modal"><?= Yii::t('poll', 'Оберіть тип графіка для показу результатів голосування'); ?>:</div>
                 <div class="white_b_graphs">
@@ -171,7 +189,7 @@ $model = $pollModel;
                         <select name="Poll[language]" class="lang_select">
                             <?php $languages = Language::getLanguagesList(); ?>
                             <?php foreach ($languages as $index => $language): ?>
-                                <option value="<?= $index; ?>" <?php if ($model->poll_language_id == $index): ?>selected<?php endif; ?>><?php echo $language; ?></option>
+                                <option value="<?= $index; ?>" <?php if (($model->poll_language_id ?: (Yii::$app->request->languageId ?? null)) == $index): ?>selected<?php endif; ?>><?php echo $language; ?></option>
                             <?php endforeach; ?>
                         </select>
                         <!--label class="for_all_check">

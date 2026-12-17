@@ -945,10 +945,20 @@ class Poll extends ActiveRecord
                 ->exists();
     }
 
-    /*
-     * Return TRUE if user must saw results, and return FALSE if user must saw vote variants
-     */
+    public function choiceResultsLocked(?bool $voted = null): bool
+    {
+        if ($this->isOpen()) {
+            return false;
+        }
+        return $this->votes_count_close > 0
+            ? $this->getCountPollOptionsVoters() < (int) $this->votes_count_close
+            : !($voted ?? MultipleChoiceVote::hasVoted($this));
+    }
+
     public function isShowResult(){
+        if ($this->getAttribute('multiple_choice')) {
+            return MultipleChoiceVote::hasVoted($this) || (!Yii::$app->user->isGuest && !$this->isActual());
+        }
         $result = $this->showResultOnMainPage;
         if($result === NULL){
             if($this->status == self::POLL_STATUS_CLOSED && $this->pollOptionsVotesCount < $this->votes_count_close){
@@ -1049,7 +1059,9 @@ class Poll extends ActiveRecord
                 }
                 $pollOption->status = PollOption::OPTION_STATUS_PUBLISHED;
                 $pollOption->date_add = date('Y-m-d H:i:s');
-                $pollOption->save();
+                if (!$pollOption->save() && $this->getAttribute('multiple_choice')) {
+                    throw new \yii\base\InvalidArgumentException(implode(' ', $pollOption->getFirstErrors()));
+                }
             }
         } else {
             $pollOption = new PollOption;

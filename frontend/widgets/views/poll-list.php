@@ -195,7 +195,7 @@ $this->registerJs($scriptNotGuest);
 <?php
 // Підключаємо JavaScript створення опитувань лише на сторінці "Мої опитування".
 if ($category === 'own') {
-    $this->registerJsFile('/js/poll-create-modal.js', ['depends' => [\yii\web\JqueryAsset::class]]);
+    $this->registerJsFile('/js/poll-create-modal.js', ['appendTimestamp' => true, 'depends' => [\yii\web\JqueryAsset::class]]);
 }
 ?>
 

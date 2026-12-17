@@ -26,7 +26,7 @@ $label = $labels[$step];
     <?php if ($error = Yii::$app->session->getFlash('guestSampleError')): ?>
         <p class="guest-sample__error" role="alert"><?= Html::encode($error); ?></p>
     <?php endif; ?>
-    <?= Html::beginForm(isset($sampleVoteId) ? '' : ['guest-sample', 'id' => $poll->id], 'post'); ?>
+    <?= Html::beginForm(!empty($sampleHere) ? '' : ['guest-sample', 'id' => $poll->id], 'post'); ?>
         <?php if (isset($sampleVoteId)): ?>
             <?= Html::hiddenInput('vote_id', (int) $sampleVoteId); ?>
         <?php endif; ?>

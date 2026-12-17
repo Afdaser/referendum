@@ -14,7 +14,7 @@ use common\models\PollVoteCount;
 class PollQuery extends \yii\db\ActiveQuery
 {
 
-    /** Не показуємо чернетки з множинним вибором до запуску голосування. */
+    /** Лише опитування з одним варіантом для старих обробників. */
     public function singleChoice()
     {
         if (Poll::getTableSchema()->getColumn('multiple_choice') !== null) {

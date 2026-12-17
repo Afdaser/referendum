@@ -10,10 +10,8 @@ $title = Html::encode(Html::decode($poll->title));
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $title ?></title>
-    <link rel="stylesheet" href="/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/css/main.css">
-    <link rel="stylesheet" href="/css/poll-choices.css">
-    <script src="/js/poll-choices.js" defer></script>
+    <?php // На окремому домені адмінки немає публічних URL фронтенду. ?>
+    <?= Html::style(file_get_contents(Yii::getAlias('@frontend/web/css/poll-choices.css'))) ?>
 </head>
 <body class="choice-preview">
 <main>
@@ -23,5 +21,6 @@ $title = Html::encode(Html::decode($poll->title));
         <?= $this->renderFile('@frontend/modules/poll/views/poll/multiple-choices.php', ['poll' => $poll]) ?>
     </article>
 </main>
+<?= Html::script(file_get_contents(Yii::getAlias('@frontend/web/js/poll-choices.js'))) ?>
 </body>
 </html>

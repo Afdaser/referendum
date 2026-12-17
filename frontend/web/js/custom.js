@@ -608,6 +608,10 @@ function filterDataChart(id,title){
         data: {gender: gender, age: age, region: region, registration: registration, id: id},
         success: function (data) {
             data = JSON.parse(data);
+            if (typeof data.html === 'string') {
+                $('#choice-results-' + id).replaceWith(data.html);
+                return;
+            }
             for(i in data.bar.series){
                 data.bar.series[i].data[0] = parseInt(data.bar.series[i].data[0]);
             }

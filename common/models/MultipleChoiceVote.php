@@ -72,6 +72,7 @@ final class MultipleChoiceVote
             throw $e;
         }
         if ($saved && $vote->is_guest) {
+            VoteChange::startGuestSample((int) $poll->id, (int) $vote->id);
             VoteChange::rememberGuestVote((int) $poll->id, (int) $vote->id);
         }
         return $saved;

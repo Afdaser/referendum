@@ -51,7 +51,7 @@ class AjaxController extends \yii\web\Controller
         if ( Yii::$app->request->isAjax){
             $id = intval( Yii::$app->request->post('id'));
             if($id){
-                $poll = Poll::find()->where(['id' => $id])->one();
+                $poll = Poll::find()->where(['id' => $id])->singleChoice()->one();
                 if($poll){
                     $gender = intval( Yii::$app->request->post('gender'));
                     $ageInterval = intval( Yii::$app->request->post('age'));

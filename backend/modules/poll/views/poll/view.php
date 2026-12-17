@@ -29,6 +29,16 @@ $qtyOptions = count($model->pollOptions);
         'attributes' => [
             'id',
             'title:ntext',
+            [
+                'attribute' => 'multiple_choice',
+                'visible' => $model->hasAttribute('multiple_choice'),
+                'value' => $model->getAttribute('multiple_choice') ? Yii::t('poll', 'Кілька варіантів') : Yii::t('poll', 'Один варіант'),
+            ],
+            [
+                'attribute' => 'choice_limit',
+                'visible' => (bool) $model->getAttribute('multiple_choice'),
+                'value' => $model->choice_limit ?? Yii::t('poll', 'Без обмеження'),
+            ],
             'describe:raw',
 //            'user_id',
             'author.name',

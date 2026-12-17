@@ -48,7 +48,7 @@ class StatisticsController extends Controller
     private function buildSnapshot(?int $languageId, int $updatedAt): array
     {
         $users = User::find()->alias('user');
-        $polls = Poll::find()->alias('poll');
+        $polls = Poll::find()->alias('poll')->singleChoice();
         // Враховуємо опубліковані коментарі та відповіді, зокрема гостьові.
         $comments = PollComment::find()->alias('comment')
             ->innerJoin('{{%poll}} poll', 'poll.id = comment.poll_id')

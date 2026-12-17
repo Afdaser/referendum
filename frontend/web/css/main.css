@@ -2145,7 +2145,9 @@ li.active>a>.count_poll {
 .middle_text_input_b {
     background: #fff;
 }
-.middle_text_input_b textarea {
+.middle_text_input_b textarea,
+.new_poll .middle_text_input_b select,
+.new_poll .middle_text_input_b input[type="number"] {
     display: block;
     height: 58px;
     background: #fff;
@@ -2329,7 +2331,9 @@ a.send_btn:hover {
     color: #848484;
     line-height: 20px;
 }
-.input_text_modal_b textarea {
+.input_text_modal_b textarea,
+.new_poll .input_text_modal_b select,
+.new_poll .input_text_modal_b input[type="number"] {
     color: #565656;
 }
 .title_modal span {

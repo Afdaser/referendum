@@ -4,6 +4,7 @@
 
 
 return array(
+    'Всього вибраних відповідей: {count}' => 'Total selections: {count}',
     'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.' => 'Add at least two different answers. The limit cannot exceed the number of answers.',
     'Результати стануть доступними після {count} голосів.' => 'Results will be available after {count} votes.',
     'Відкрити тестове голосування' => 'Open test poll',

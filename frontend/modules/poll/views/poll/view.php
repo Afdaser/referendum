@@ -18,6 +18,7 @@ $choiceLocked = $choiceLocked ?? false;
 $guestSamplePending = $guestSamplePending ?? false;
 $changeableVote = $changeableVote ?? null;
 $showChangeVote = $changeableVote !== null && ($multiple || $poll->isShowResult());
+$showVoteFilters = !$multiple || !empty($choiceReport);
 $locationCountryCode = \common\helpers\VoteLocations::countryForHost(Yii::$app->request->hostName);
 $locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна'][$locationCountryCode] ?? null;
 
@@ -182,19 +183,25 @@ JS
                     <?php if ($message = Yii::$app->session->getFlash('voteChangeMessage')): ?>
                         <div class="alert alert-info" role="status"><?= Html::encode($message) ?></div>
                     <?php endif; ?>
+<?php if ($showVoteFilters || $showChangeVote): ?>
                     <div class="show_voices_b">
                         <div class="title_show_voice clearfix<?= $showChangeVote ? ' title_show_voice--revote' : '' ?>">
+<?php if ($showVoteFilters): ?>
                             <span class="toggle_b collapsed" data-toggle="collapse" data-target=".for_collapsing"><?= Yii::t('poll', 'Показати голоси') ?> <i class="fa fa-angle-up"></i></span>
+<?php endif; ?>
                             <?php if ($showChangeVote): ?>
                                 <?= $this->render('change-vote', ['poll' => $poll, 'changeableVote' => $changeableVote]) ?>
                             <?php endif; ?>
+<?php if ($showVoteFilters): ?>
                             <span class="right_clear_btn">
                                 <button type="button" class="clear_btn" aria-label="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>" title="<?= Yii::t('poll', 'Очистити фільтри голосів') ?>">
                                     <i class="clear_btn_ico" aria-hidden="true"></i>
                                     <span><?= Yii::t('poll', 'Очистити') ?></span>
                                 </button>
                             </span>
+<?php endif; ?>
                         </div>
+<?php if ($showVoteFilters): ?>
                         <div class="for_collapsing collapse">
                             <div class="select_blocks select_blocks--with-region">
                                 <label class="item_show">
@@ -236,7 +243,9 @@ JS
                                 </label>
                             </div>
                         </div>
+<?php endif; ?>
                     </div>
+<?php endif; ?>
 <?php endif; ?>
                     <div class="bottom_poll_b clearfix">
                         <span class="item_bottom_poll author-block" itemprop="author" itemscope itemtype="https://schema.org/Person">
@@ -250,6 +259,9 @@ JS
                             <link itemprop="interactionType" href="https://schema.org/VoteAction">
                             <?= Yii::t('poll', 'голосів') ?>: <span itemprop="userInteractionCount"><?= (int) $poll->countPollOptionsVoters ?></span>
                         </span>
+                        <span class="item_bottom_poll"><?= Yii::t('poll', 'Всього вибраних відповідей: {count}', [
+                            'count' => (int) ($choiceReport['results']['selections'] ?? \common\models\MultipleChoiceVote::results($poll)['selections']),
+                        ]) ?></span>
 <?php else: ?>
                         <span class="item_bottom_poll"><?= Yii::t('poll', 'голосів'); ?>: <?= $poll->countPollOptionsVoters; ?></span>
 <?php endif; ?>

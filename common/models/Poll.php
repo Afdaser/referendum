@@ -844,6 +844,9 @@ class Poll extends ActiveRecord
      */
     public function getCountPollOptionsVoters()
     {
+        if ($this->getAttribute('multiple_choice')) {
+            return (int) PollVote::find()->where(['poll_id' => $this->id])->count();
+        }
         // Include unpublished options and legacy guest votes, as the relations do.
         $registered = (new Query())->select(new Expression('COUNT(*)'))
             ->from(OptionVote::tableName())->where('option_id = po.id');
@@ -1596,7 +1599,9 @@ class Poll extends ActiveRecord
             '@date_day' => 'День створення опитування (DD).',
             '@date_month' => 'Місяць створення опитування (MM).',
             '@date_year' => 'Рік створення опитування (YYYY).',
-            '@votes_total' => 'Загальна кількість голосів.',
+            '@votes_total' => 'Кількість учасників голосування. Кожен учасник враховується один раз.',
+            '@selections' => 'Сумарна кількість вибраних відповідей усіх учасників.',
+            '@choice_type' => 'Тип голосування мовою опитування (один або кілька варіантів).',
             '@voted_regions' => 'Регіони, з яких є голоси в цьому опитуванні, лише для країни поточного піддомену: назви зі спільного довідника через кому, за абеткою, без повторів. Враховуються гості та поточні профілі користувачів; якщо відомих регіонів немає — перекладене повідомлення «Недостатньо даних».',
             '@most_active_region' => 'Назва регіону з найбільшою кількістю голосів у країні поточного піддомену. За рівної кількості перемагає перший за абеткою; якщо регіон невідомий — «Недостатньо даних».',
             '@voted_ages' => 'Вікові групи учасників голосування через кому; якщо вік невідомий — повідомлення про брак даних.',
@@ -1632,7 +1637,9 @@ class Poll extends ActiveRecord
             '@language_id' => 'ID мови опитування.',
             '@author_name' => 'Імʼя автора опитування.',
             '@author_id' => 'ID автора опитування.',
-            '@votes_total' => 'Загальна кількість голосів.',
+            '@votes_total' => self::getStaticMetaTokens()['@votes_total'],
+            '@selections' => self::getStaticMetaTokens()['@selections'],
+            '@choice_type' => self::getStaticMetaTokens()['@choice_type'],
             '@votes_last_month' => 'Кількість голосів за минулий календарний місяць.',
             '@votes_this_month' => 'Кількість голосів за цей місяць.',
             '@month' => 'Поточний місяць і рік мовою сторінки, наприклад: Грудень 2026.',
@@ -1757,6 +1764,12 @@ class Poll extends ActiveRecord
         if (!empty($stats)) {
             $items = [];
             foreach ($stats as $stat) {
+                if ($this->getAttribute('multiple_choice')) {
+                    // Варіанти опитування не є відповідями користувачів на форумі.
+                    $items[] = '<li>' . Html::encode(Html::decode($stat['title'])) . ' <strong>' . $stat['votes']
+                        . '</strong> (' . number_format($stat['percent'], 1) . '%)</li>';
+                    continue;
+                }
                 $items[] = '<li itemprop="suggestedAnswer" itemscope itemtype="https://schema.org/Answer">'
                     . '<span itemprop="text">' . Html::encode($stat['title']) . '</span>'
                     . '<span class="dash"> - </span>'
@@ -1806,6 +1819,7 @@ class Poll extends ActiveRecord
             'tagsPlain' => $tagsPlain,
             'tagsCount' => $tagsCount,
             'votesTotal' => $votesTotal,
+            'selections' => $counts['selections'] ?? $votesTotal,
             'votesLastMonth' => $periodVotes['lastMonth'],
             'votesThisMonth' => $periodVotes['thisMonth'],
             'votesThisYear' => $periodVotes['thisYear'],
@@ -2008,6 +2022,11 @@ class Poll extends ActiveRecord
         return $this->_staticTextRecord;
     }
 
+    private function getChoiceTypeLabel(): string
+    {
+        return Yii::t('poll', $this->getAttribute('multiple_choice') ? 'Кілька варіантів' : 'Один варіант');
+    }
+
     /**
      * Формує підстановки для шаблонів мета-тегів опитувань.
      */
@@ -2057,7 +2076,17 @@ class Poll extends ActiveRecord
                     case '@language_id': $value = $this->poll_language_id; break;
                     case '@author_name': $value = $this->user_id && $this->author ? $this->author->username : ''; break;
                     case '@author_id': $value = $this->user_id; break;
-                    case '@votes_total': $value = $this->getCountPollOptionsVoters(); break;
+                    case '@votes_total':
+                    case '@selections':
+                        if ($this->getAttribute('multiple_choice') && strpos($template, '@selections') !== false) {
+                            $totals = $totals ?? MultipleChoiceVote::results($this);
+                            $value = $totals[$token === '@votes_total' ? 'participants' : 'selections'];
+                        } else {
+                            $participants = $participants ?? $this->getCountPollOptionsVoters();
+                            $value = $participants;
+                        }
+                        break;
+                    case '@choice_type': $value = $this->getChoiceTypeLabel(); break;
                     case '@voted_regions': $value = $this->getVotedRegions(); break;
                     case '@most_active_region':
                         $region = $this->getMostActiveRegion();
@@ -2104,6 +2133,8 @@ class Poll extends ActiveRecord
             '@author_name' => $data['authorName'],
             '@author_id' => $data['authorId'],
             '@votes_total' => (string) $data['votesTotal'],
+            '@selections' => (string) $data['selections'],
+            '@choice_type' => $this->getChoiceTypeLabel(),
             '@votes_last_month' => (string) $data['votesLastMonth'],
             '@votes_this_month' => (string) $data['votesThisMonth'],
             '@votes_this_year' => (string) $data['votesThisYear'],

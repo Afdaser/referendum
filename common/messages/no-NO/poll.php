@@ -28,6 +28,7 @@ return array(
     'Чоловіки' => 'Menn',
     'Жінки' => 'Kvinner',
     'Результати за регіонами, статтю та віком' => 'Resultater etter region, kjønn og alder',
+    'Можна вибрати кілька відповідей. У клітинках вказано частку учасників групи, які вибрали відповідь. N = кількість учасників.' => 'Deltakerne kunne velge flere svar. Hver celle viser hvor stor andel av gruppen som valgte svaret. N = antall deltakere.',
     'За регіонами' => 'Etter region',
     'За статтю' => 'Etter kjønn',
     'За віком' => 'Etter alder',

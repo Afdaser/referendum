@@ -1,6 +1,7 @@
 <?php
 
 return array(
+    'Всього вибраних відповідей: {count}' => 'Antall valgte svar: {count}',
     'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.' => 'Legg til minst to forskjellige svar. Grensen kan ikke overstige antall svar.',
     'Результати стануть доступними після {count} голосів.' => 'Resultatene blir tilgjengelige etter {count} stemmer.',
     'Відкрити тестове голосування' => 'Åpne testavstemning',

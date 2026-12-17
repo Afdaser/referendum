@@ -1,6 +1,12 @@
 <?php
 
 return array(
+    'Відкрити тестове голосування' => 'Open test poll',
+    'Посилання діє годину. Голоси зберігаються в цій чернетці. Для тесту створіть окреме опитування.' => 'The link is valid for one hour. Votes are saved in this draft. Create a separate poll for testing.',
+    'Перевірте вибрані відповіді та спробуйте ще раз.' => 'Check your answers and try again.',
+    'Тестове голосування. Голоси зберігаються.' => 'Test poll. Votes are saved.',
+    'Учасників: {people}. Вибрано відповідей: {choices}.' => 'Participants: {people}. Total selections: {choices}.',
+    'Відсотки показують частку учасників, які вибрали кожну відповідь. Сума може перевищувати 100%.' => 'Percentages show the share of participants who chose each answer. The total may exceed 100%.',
     'Переглянути голосування' => 'Preview voting',
     'Попередній перегляд. Голоси не зберігаються.' => 'Preview only. Votes are not saved.',
     'Для перегляду додайте щонайменше два опубліковані варіанти відповіді.' => 'Add at least two published answer options to preview voting.',

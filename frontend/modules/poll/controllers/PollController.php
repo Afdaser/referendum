@@ -10,6 +10,7 @@ use yii\helpers\Html;
 
 use common\models\Poll;
 use common\models\PollVote;
+use common\models\MultipleChoiceVote;
 use common\helpers\VoteChange;
 use common\models\PollOption;
 use common\models\PollComment;
@@ -42,7 +43,7 @@ class PollController extends \yii\web\Controller
     {
         return array(
             array('allow',
-                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote','change-vote','guest-sample','captcha','addComment'),
+                'actions'=>array('changeCommentRating','upAnswerRating','changePollRating','view','getChartData','getRegions','getCities', 'vote', 'choice-test','change-vote','guest-sample','captcha','addComment'),
                 'users'=>array('*'),
             ),
             array('allow',
@@ -325,9 +326,35 @@ class PollController extends \yii\web\Controller
         }
     }
 
-    /*
-     * Vote for poll`s option
-     */
+    public function actionChoiceTest($token)
+    {
+        $headers = Yii::$app->response->headers;
+        $headers->set('Cache-Control', 'private, no-store');
+        $headers->set('Referrer-Policy', 'no-referrer');
+        $headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $id = is_string($token) ? Yii::$app->choiceTestCache->get(hash('sha256', $token)) : false;
+        $poll = $id ? Poll::findOne(['id' => $id, 'status' => Poll::POLL_STATUS_UNPUBLISHED]) : null;
+        if (!$poll || !$poll->getAttribute('multiple_choice')) {
+            throw new NotFoundHttpException();
+        }
+
+        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
+        $voted = MultipleChoiceVote::hasVoted($poll);
+        $request = Yii::$app->request;
+        if ($request->isPost) {
+            if (!$voted && !MultipleChoiceVote::cast($poll, $request->post('options'))
+                && !MultipleChoiceVote::hasVoted($poll)) {
+                throw new BadRequestHttpException(Yii::t('poll', 'Перевірте вибрані відповіді та спробуйте ще раз.'));
+            }
+            return $this->redirect(['choice-test', 'token' => $token], 303);
+        }
+        return $this->renderPartial('choice-preview', [
+            'poll' => $poll,
+            'test' => true,
+            'results' => $voted ? MultipleChoiceVote::results($poll) : null,
+        ]);
+    }
+
     public function actionVote()
     {
         $request = Yii::$app->request;

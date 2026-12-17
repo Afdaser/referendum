@@ -29,6 +29,7 @@ class PollController extends Controller
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'delete' => ['POST'],
+                        'choice-test' => ['POST'],
                         'generate-region-image' => ['POST'],
                         'delete-region-image' => ['POST'],
                     ],
@@ -37,7 +38,25 @@ class PollController extends Controller
         );
     }
 
+    public function actionChoiceTest($id)
+    {
+        $poll = $this->choiceDraft($id);
+        $token = Yii::$app->security->generateRandomString();
+        if (!Yii::$app->choiceTestCache->set(hash('sha256', $token), (int) $poll->id, 3600)) {
+            throw new \yii\web\ServerErrorHttpException();
+        }
+        $domain = Yii::$app->params['langDomains'][$poll->poll_language_id] ?? SITE_DOMAIN;
+        return $this->redirect(SITE_PROTOCOL . $domain . '/poll/poll/choice-test?token=' . $token, 303);
+    }
+
     public function actionChoicePreview($id)
+    {
+        $poll = $this->choiceDraft($id);
+        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
+        return $this->renderPartial('@frontend/modules/poll/views/poll/choice-preview.php', ['poll' => $poll, 'test' => false]);
+    }
+
+    private function choiceDraft($id): Poll
     {
         if (Yii::$app->user->isGuest || !Yii::$app->user->identity->isAdmin) {
             throw new \yii\web\ForbiddenHttpException();
@@ -50,8 +69,7 @@ class PollController extends Controller
         $headers = Yii::$app->response->headers;
         $headers->set('X-Robots-Tag', 'noindex, nofollow');
         $headers->set('Cache-Control', 'private, no-store');
-        Yii::$app->language = $poll->language->locale ?? Yii::$app->language;
-        return $this->renderPartial('choice-preview', ['poll' => $poll]);
+        return $poll;
     }
 
     public function actionGenerateRegionImage($id)

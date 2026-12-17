@@ -12,7 +12,8 @@ $title = Html::encode(Html::decode($poll->title));
     <title><?= $title ?></title>
     <?php if (isset($pending)): ?>
         <?= Html::cssFile('@web/css/custom.css') ?>
-    <?php elseif (isset($changeableVote)): ?>
+    <?php elseif (isset($changeableVote) || !empty($report)): ?>
+        <?= Html::cssFile('@web/css/bootstrap.min.css') ?>
         <?= Html::cssFile('@web/css/main.css') ?>
         <?= Html::cssFile('@web/css/font-awesome.css') ?>
     <?php endif; ?>
@@ -38,6 +39,7 @@ $title = Html::encode(Html::decode($poll->title));
                 ]) ?>
             <?php endif; ?>
             <?= $this->render('choice-results', $report) ?>
+            <?= $this->render('choice-filters', $report) ?>
         <?php else: ?>
             <?= $test ? Html::beginForm('', 'post') : '' ?>
             <?= $this->renderFile('@frontend/modules/poll/views/poll/multiple-choices.php', ['poll' => $poll, 'submit' => $test]) ?>
@@ -49,6 +51,10 @@ $title = Html::encode(Html::decode($poll->title));
     <?= Html::jsFile('@web/js/vote-reset.js') ?>
 <?php elseif (!isset($pending) && empty($report)): ?>
     <?= Html::script(file_get_contents(Yii::getAlias('@frontend/web/js/poll-choices.js'))) ?>
+<?php endif; ?>
+<?php if (!empty($report)): ?>
+    <?= Html::jsFile('@web/js/vendor/jquery-1.10.1.min.js') ?>
+    <?= Html::jsFile('@web/js/vendor/bootstrap.min.js') ?>
 <?php endif; ?>
 </body>
 </html>

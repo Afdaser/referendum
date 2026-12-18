@@ -11,10 +11,46 @@ class VoteChange
     public const SAMPLE_PREFIX = 'guest-vote-sample-v2:';
     private const SESSION_PREFIX = 'owned-guest-vote:';
 
-    public static function startGuestSample(int $pollId, int $voteId): void
+    private const SAMPLE_DEFAULTS = 'guest-sample-defaults';
+
+    /** Лише перевірені поля, які вже записали до голосу цієї сесії. */
+    public static function rememberSampleFields(array $fields): void
     {
-        Yii::$app->session->set(self::SAMPLE_PREFIX . $pollId, $voteId);
-        Yii::$app->session->remove(self::SAMPLE_PREFIX . $pollId . ':step');
+        $session = Yii::$app->session;
+        $defaults = $session->get(self::SAMPLE_DEFAULTS, []);
+        if (isset($fields['country_code'])) {
+            $defaults['regions'][$fields['country_code']] = $fields;
+        } else {
+            $defaults['personal'] = $fields + ($defaults['personal'] ?? []);
+        }
+        $session->set(self::SAMPLE_DEFAULTS, $defaults);
+    }
+
+    public static function applyGuestSample(PollVote $vote): void
+    {
+        $defaults = Yii::$app->session->get(self::SAMPLE_DEFAULTS, []);
+        $country = VoteLocations::countryForHost(Yii::$app->request->hostName);
+        $vote->setAttributes(($defaults['personal'] ?? []) + ($defaults['regions'][$country] ?? []), false);
+    }
+
+    public static function startGuestSample(PollVote $vote): void
+    {
+        self::rememberGuestVote((int) $vote->poll_id, (int) $vote->id);
+        $key = self::SAMPLE_PREFIX . $vote->poll_id;
+        $session = Yii::$app->session;
+        $session->remove($key);
+        $session->remove($key . ':step');
+        $fields = [1 => 'sex_at_birth', 2 => 'age_interval'];
+        if (VoteLocations::countryForHost(Yii::$app->request->hostName) !== null) {
+            $fields[3] = 'state_code';
+        }
+        foreach ($fields as $step => $field) {
+            if ($vote->$field === null) {
+                $session->set($key, (int) $vote->id);
+                $session->set($key . ':step', $step);
+                break;
+            }
+        }
     }
 
     public static function rememberGuestVote(int $pollId, int $voteId): void

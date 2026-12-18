@@ -31,8 +31,8 @@ class Poll extends \common\models\Poll
     public function attributeLabels()
     {
         return array_merge(parent::attributeLabels(), [
-            'multiple_choice' => Yii::t('poll', 'Тип голосування'),
-            'choice_limit' => Yii::t('poll', 'Максимальна кількість відповідей'),
+            'multiple_choice' => 'Тип голосування',
+            'choice_limit' => 'Максимальна кількість відповідей',
         ]);
     }
 
@@ -57,7 +57,7 @@ class Poll extends \common\models\Poll
     {
         if (!$insert && $this->hasAttribute('multiple_choice') && ($this->isAttributeChanged('multiple_choice', false)
             || $this->isAttributeChanged('choice_limit', false)) && $this->hasVotes()) {
-            $this->addError('multiple_choice', Yii::t('poll', 'Після отримання голосів тип і ліміт змінити не можна.'));
+            $this->addError('multiple_choice', 'Після отримання голосів тип і ліміт змінити не можна.');
             return false;
         }
 

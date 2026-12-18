@@ -1015,6 +1015,7 @@ a.link_poll:hover {
     width: 100%;
 }
 a.radio_link,
+label.radio_link,
 button.radio_link {
     font-size: 17px;
     color: #565656;
@@ -1031,11 +1032,13 @@ button.radio_link {
     width: 100%;
 }
 a.radio_link:hover .link_text,
+label.radio_link:hover .link_text,
 button.radio_link:hover .link_text {
     text-decoration: underline;
     color: #147536;
 }
 a.radio_link:hover,
+label.radio_link:hover,
 button.radio_link:hover {
     background: #f3faf6;
 }

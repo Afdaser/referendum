@@ -1,7 +1,7 @@
 <?php
 use yii\helpers\Html;
 ?>
-<div id="choice-results-<?= (int) $poll->id ?>">
+<div id="choice-results-<?= (int) $poll->id ?>" class="inner_container_graph">
 <?php if (!$results['participants']): ?>
     <p role="status"><?= Yii::t('poll', 'Недостатньо даних') ?></p>
 <?php else: ?>

@@ -3,9 +3,9 @@
     document.querySelectorAll('.poll-choices').forEach(function (group) {
         var limit = Number(group.dataset.limit);
         var boxes = group.querySelectorAll('input[type="checkbox"]');
-        var counter = group.querySelector('.poll-choices-actions b');
+        var counter = group.querySelector('[data-choice-count]');
         var button = group.querySelector('button');
-        var message = group.querySelector('.poll-choices-message');
+        var message = group.querySelector('[data-choice-message]');
 
         function update() {
             var count = group.querySelectorAll('input:checked').length;

@@ -118,7 +118,7 @@ JS
                             <?= $this->render('guest-sample', ['poll' => $poll, 'step' => $guestSampleStep ?? 1, 'totalSteps' => $guestSampleTotalSteps ?? 2, 'sampleVoteId' => $sampleVoteId ?? null]); ?>
                         </div>
 <?php elseif ($multiple): ?>
-                        <div id="poll-options">
+                        <div id="poll-options" class="poll_options_block">
                             <?= $this->render('choice-public', [
                                 'poll' => $poll, 'report' => $choiceReport, 'locked' => $choiceLocked,
                                 'showResults' => $choiceShowResults,

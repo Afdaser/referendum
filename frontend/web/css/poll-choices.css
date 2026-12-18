@@ -19,68 +19,11 @@ body.choice-preview {
 .choice-preview .poll_view_title_row h1 { overflow-wrap: anywhere; margin: 0 0 16px; color: #174c31; line-height: 1.2; }
 .poll-choices { min-width: 0; margin: 0; padding: 0; border: 0; }
 .poll-choices legend { max-width: 100%; padding: 0; font-size: 16px; color: #425e50; border: 0; margin-bottom: 12px; }
-.poll-choice {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 11px 14px;
-    margin: 0 0 8px;
-    border: 1px solid #dce6e4;
-    border-radius: 10px;
-    color: #334b43;
-    font-size: 17px;
-    font-weight: 400;
-    line-height: 1.4;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-.poll-choice input[type="checkbox"] {
-    appearance: none;
-    position: static;
-    flex: 0 0 21px;
-    width: 21px;
-    height: 21px;
-    margin: 0;
-    border: 2px solid #23814b;
-    border-radius: 4px;
-    background: white;
-    cursor: inherit;
-}
-.poll-choice input:checked { background: #16743d; border-color: #16743d; }
-.poll-choice input:checked::after {
-    content: "";
-    display: block;
-    width: 7px;
-    height: 13px;
-    margin: 0 auto;
-    transform: rotate(45deg);
-    border: solid white;
-    border-width: 0 2px 2px 0;
-}
-.poll-choice:has(:checked) { background: #eef9f2; border-color: #23814b; }
-.poll-choice:has(:disabled) { color: #64716b; background: #f5f7f6; cursor: not-allowed; }
-.poll-choice input:disabled { border-color: #9baea5; }
-.poll-choices-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
-.poll-choices-actions button {
-    border: 0;
-    border-radius: 8px;
-    padding: 11px 22px;
-    min-height: 44px;
-    background: #176b38;
-    color: #fff;
-    font-weight: bold;
-}
-.poll-choices-actions button:disabled { background: #e4ece8; color: #51655a; }
-.poll-choices :focus-visible { outline: 3px solid #196da5; outline-offset: 3px; }
-.poll-choices-message { margin-top: 10px; color: #215c39; font-size: 15px; }
-@media (forced-colors: active) {
-    .poll-choice input[type="checkbox"] { appearance: auto; }
-    .poll-choice input:checked::after { display: none; }
-}
-.choice-public { padding: 16px; clear: both; overflow-wrap: anywhere; }
-.choice-public .choice-link { display: inline-block; padding: 12px 0; color: #176b38; }
-.choice-public .choice-result, .choice-preview .choice-result {
+.poll-choices label.radio_link { font-weight: normal; margin: 0; cursor: pointer; }
+.poll-choices input.radio_indicator[type="checkbox"] { appearance: auto; margin: 0; accent-color: #147536; border-radius: 0; }
+.container_graph.poll-choice-results { width: 100%; height: auto; }
+.poll-choice-results > .inner_container_graph { position: static; height: auto; }
+.poll-choice-results .choice-result {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;

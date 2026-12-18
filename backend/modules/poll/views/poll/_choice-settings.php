@@ -4,18 +4,18 @@ use yii\helpers\Html;
 /** @var backend\modules\poll\models\Poll $model */
 /** @var yii\widgets\ActiveForm $form */
 if (!$model->hasAttribute('multiple_choice')) {
-    echo Html::tag('p', Yii::t('poll', 'Для налаштування типу голосування застосуйте міграцію бази даних.'), ['class' => 'alert alert-warning']);
+    echo Html::tag('p', 'Для налаштування типу голосування застосуйте міграцію бази даних.', ['class' => 'alert alert-warning']);
     return;
 }
 $locked = $model->hasVotes();
-$types = [0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', 'Кілька варіантів')];
+$types = [0 => 'Один варіант', 1 => 'Кілька варіантів'];
 ?>
 <div class="panel panel-default">
     <div class="panel-heading"><strong><?= Html::encode($model->getAttributeLabel('multiple_choice')) ?></strong></div>
     <div class="panel-body">
         <?php if ($locked): ?>
             <strong><?= Html::encode($types[(int) $model->multiple_choice]) ?></strong>
-            <p class="help-block"><?= Yii::t('poll', 'Після отримання голосів тип і ліміт змінити не можна.') ?></p>
+            <p class="help-block"><?= 'Після отримання голосів тип і ліміт змінити не можна.' ?></p>
             <?= Html::error($model, 'multiple_choice') ?>
         <?php else: ?>
             <?= $form->field($model, 'multiple_choice')->radioList($types, [
@@ -26,7 +26,7 @@ $types = [0 => Yii::t('poll', 'Один варіант'), 1 => Yii::t('poll', '�
                     <div class="col-sm-6">
                         <?= $form->field($model, 'choice_limit', ['enableClientValidation' => false])
                             ->input('number', ['min' => 2, 'step' => 1])
-                            ->hint(Yii::t('poll', 'Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.')) ?>
+                            ->hint('Вкажіть число від 2 або залиште поле порожнім, щоб дозволити вибрати всі варіанти.') ?>
                     </div>
                 </div>
             </div>

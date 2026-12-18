@@ -7,14 +7,47 @@ $(document).ready(function () {
 
         var mode = document.getElementById('choice-mode');
         var limit = document.getElementById('choice-limit');
+        var charts = $('#poll-chart-settings');
+        var preview = $('#choice-preview');
+
+        function distinctAnswers() {
+            return Array.from(new Set(Array.from(mode.form.querySelectorAll('.variant_text'), function (input) {
+                return input.value.trim();
+            }).filter(Boolean)));
+        }
+
+        function updatePreview() {
+            if (!mode || mode.value !== '1') return;
+            var answers = distinctAnswers();
+            preview.empty();
+            // Розподіляємо 150 умовних виборів між 100 учасниками без випадкових стрибків.
+            var total = answers.length > 1 ? 150 : 100;
+            answers.forEach(function (answer, index) {
+                var count = Math.round(total * (answers.length - index) * 2 / (answers.length * (answers.length + 1)));
+                var row = $('<div class="choice-result">');
+                row[0].style.setProperty('--share', count + '%');
+                row
+                    .append($('<span>').text(answer), $('<strong>').text(count + ' (' + count + '%)'))
+                    .appendTo(preview);
+            });
+            charts.prop('hidden', !answers.length);
+        }
+
         function updateMode() {
             var multiple = mode.value === '1';
             limit.disabled = !multiple;
             document.getElementById('choice-limit-field').hidden = !multiple;
-            document.getElementById('poll-chart-settings').hidden = multiple;
+            charts.find('.sub_title_modal:first, .tabs_graphs, .tab_visual').prop('hidden', multiple);
+            $('#choice-preview-note, #choice-preview').prop('hidden', !multiple);
+            charts.prop('hidden', false);
+            if (multiple) updatePreview();
         }
         if (mode) {
-            mode.addEventListener('change', updateMode);
+            $(mode.form).on('input', '.variant_text', updatePreview);
+            mode.addEventListener('change', function () {
+                updateMode();
+                if (mode.value === '0') refreshChart('0');
+            });
             window.addEventListener('pageshow', updateMode);
             updateMode();
         }
@@ -22,10 +55,7 @@ $(document).ready(function () {
         $('#new_poll_next_step1').click(function (event) {
             event.preventDefault();
             if (mode && mode.value === '1') {
-                var answers = Array.from(mode.form.querySelectorAll('.variant_text'), function (input) {
-                    return input.value.trim();
-                }).filter(Boolean);
-                var distinct = new Set(answers).size;
+                var distinct = distinctAnswers().length;
                 var invalid = distinct < 2 || Number(limit.value) > distinct;
                 document.querySelector('#choice-limit-field [role=alert]').hidden = !invalid;
                 if (invalid || !limit.reportValidity()) {
@@ -119,6 +149,7 @@ $(document).ready(function () {
 
         $(document).on('click', '.item_variants .del_btn', function () {
             $(this).parent().remove();
+            updatePreview();
             var arr = document.querySelectorAll('#new_poll' + $(this).data('id') + ' .item_variants span');
             for (var i = 0; i < arr.length; ++i) {
                 $(arr[i]).replaceWith('<span>' + (i + 1) + '</span>');

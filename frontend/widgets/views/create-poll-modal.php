@@ -124,7 +124,9 @@ $this->registerCssFile('@web/css/poll-choices.css', ['appendTimestamp' => true])
             <div class="modal-body" id="poll-chart-settings">
                 <div class="title_modal"><?= Yii::t('poll', 'Відображення результатів'); ?></div>
                 <div class="sub_title_modal"><?= Yii::t('poll', 'Оберіть тип графіка для показу результатів голосування'); ?>:</div>
+                <div class="sub_title_modal" id="choice-preview-note" hidden><?= Yii::t('poll', 'Приклад результатів для 100 учасників. Дані умовні.') ?></div>
                 <div class="white_b_graphs">
+                    <div class="poll-choice-results" id="choice-preview" hidden></div>
                     <div class="tabs_graphs">
                         <ul class="nav nav-tabs" role="tablist">
                             <li class="<?php if (!$model->result_type || $model->result_type == 1): ?>active<?php endif; ?>"><input id="type_1" type="radio" name="Poll[type]" value="1" <?php if (!$model->result_type || $model->result_type == 1): ?>checked<?php endif; ?> hidden><a href="#horizontal_b_chart" class="horizontal_b_chart" role="tab" data-toggle="tab"></a></li>

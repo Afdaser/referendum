@@ -4,6 +4,7 @@
 
 
 return array(
+    'Приклад результатів для 100 учасників. Дані умовні.' => 'Sample results for 100 participants. Figures are illustrative.',
     'Всього вибраних відповідей: {count}' => 'Total selections: {count}',
     'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.' => 'Add at least two different answers. The limit cannot exceed the number of answers.',
     'Результати стануть доступними після {count} голосів.' => 'Results will be available after {count} votes.',

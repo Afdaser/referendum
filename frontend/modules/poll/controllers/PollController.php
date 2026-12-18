@@ -455,9 +455,6 @@ class PollController extends \yii\web\Controller
                 if(!$option->vote()){
                     $error = Html::errorSummary($option);
                 }
-                if ($option->createdGuestVoteId !== null) {
-                    VoteChange::startGuestSample((int) $option->poll_id, $option->createdGuestVoteId);
-                }
             }
             if ($request->isAjax) {
                 $pendingGuestVote = $this->getPendingGuestVote($option->poll_id);
@@ -614,12 +611,15 @@ class PollController extends \yii\web\Controller
             $updates = ['state_code' => $value, 'country_code' => $countryCode,
                 'country_id' => $region->country_id, 'region_id' => $region->id];
         }
-        OptionGuestVote::updateAll($updates, [
+        $saved = OptionGuestVote::updateAll($updates, [
             'id' => $vote->id,
             'poll_id' => (int) $id,
             'guest_ip_key' => OptionGuestVote::resolveGuestVoteKey(),
             $attribute => null,
         ]);
+        if ($saved === 1) {
+            VoteChange::rememberSampleFields($updates);
+        }
 
         Yii::$app->session->removeFlash('guestSampleError');
         if ($step < $vote->sampleStepCount) {

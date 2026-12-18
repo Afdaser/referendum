@@ -3,6 +3,7 @@
 namespace common\models;
 
 use Yii;
+use common\helpers\VoteChange;
 use yii\web\NotFoundHttpException;
 use yii\helpers\Html;
 use yii\db\IntegrityException;
@@ -33,9 +34,6 @@ use common\components\ActiveRecord;
  */
 class PollOption extends ActiveRecord
 {
-    /** @var int|null ID created by this request; duplicate submissions leave it null. */
-    public $createdGuestVoteId;
-
     #poll`s option statuses
     const OPTION_STATUS_PUBLISHED = 1;
     const OPTION_STATUS_UNPUBLISHED = 0;
@@ -279,7 +277,6 @@ class PollOption extends ActiveRecord
      * Vote by Guest for poll`s option
      */
     public function voteByGuest(){
-        $this->createdGuestVoteId = null;
         $result = false;
         $guestVoteKey = OptionGuestVote::resolveGuestVoteKey();
         if ($guestVoteKey === null) {
@@ -299,11 +296,11 @@ class PollOption extends ActiveRecord
         $vote->ip_of_user = ($rawIp !== '') ? $rawIp : null;
         // Єдиний ключ IP для IPv4/IPv6 (аналогічно логіці коментарів).
         $vote->guest_ip_key = $guestVoteKey;
+        VoteChange::applyGuestSample($vote);
         $vote->date_add = date('Y-m-d H:i:s');
         try {
             if($vote->save()){
-                $this->createdGuestVoteId = (int) $vote->id;
-                \common\helpers\VoteChange::rememberGuestVote((int) $vote->poll_id, (int) $vote->id);
+                VoteChange::startGuestSample($vote);
                 $result = true;
             }
         } catch (IntegrityException $e) {

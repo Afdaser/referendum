@@ -45,6 +45,7 @@ final class MultipleChoiceVote
         if ($vote->is_guest) {
             $vote->guest_ip_key = OptionGuestVote::resolveGuestVoteKey();
             $vote->ip_of_user = $ip;
+            VoteChange::applyGuestSample($vote);
         } else {
             $vote->user_id = Yii::$app->user->id;
         }
@@ -73,8 +74,7 @@ final class MultipleChoiceVote
             throw $e;
         }
         if ($saved && $vote->is_guest) {
-            VoteChange::startGuestSample((int) $poll->id, (int) $vote->id);
-            VoteChange::rememberGuestVote((int) $poll->id, (int) $vote->id);
+            VoteChange::startGuestSample($vote);
         }
         return $saved;
     }

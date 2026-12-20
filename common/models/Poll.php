@@ -1111,20 +1111,8 @@ class Poll extends ActiveRecord
             $dailyVotes[(int)$option->id] = [];
         }
 
-        if (empty($optionTitles)) {
+        if (empty($optionTitles) || $this->getAttribute('multiple_choice')) {
             return ['categories' => [], 'series' => []];
-        }
-
-        if ($this->getAttribute('multiple_choice')) {
-            $rows = MultipleChoiceVote::breakdown($this, $sex, $ageInterval, $country, $registration, $region, true);
-            $this->appendLineChartRows($rows, $dailyVotes, $dates);
-            $participants = [];
-            foreach ($rows as $row) {
-                $date = $row['vote_date'];
-                $participants[$date] = ($participants[$date] ?? 0) + (int) $row['participants'];
-            }
-            ksort($participants);
-            return $this->buildLineChartPercentSeries($optionTitles, $dailyVotes, array_keys($participants), $participants);
         }
 
         $age = $ageInterval ? User::getAgesByIntervalIndex($ageInterval) : null;
@@ -1182,7 +1170,7 @@ class Poll extends ActiveRecord
     /**
      * Перетворює щоденні голоси на накопичувальні відсотки для Highcharts line.
      */
-    private function buildLineChartPercentSeries(array $optionTitles, array $dailyVotes, array $dates, array $participants = [])
+    private function buildLineChartPercentSeries(array $optionTitles, array $dailyVotes, array $dates)
     {
         $series = [];
         $runningTotals = array_fill_keys(array_keys($optionTitles), 0);
@@ -1193,19 +1181,17 @@ class Poll extends ActiveRecord
 
         $displayDates = [];
 
-        $totalForDate = 0;
         foreach ($dates as $date) {
-            $totalForDate += $participants[$date] ?? 0;
+            $totalForDate = 0;
 
             foreach ($optionTitles as $optionId => $title) {
                 $runningTotals[$optionId] += $dailyVotes[$optionId][$date] ?? 0;
-                if (!$participants) {
-                    $totalForDate += $dailyVotes[$optionId][$date] ?? 0;
-                }
+                $totalForDate += $runningTotals[$optionId];
             }
 
             if (empty($displayDates) && $totalForDate === 1) {
-                // Перший учасник дає 100% кожній вибраній відповіді. Враховуємо його з наступної точки.
+                // Не показуємо стартову точку з одним голосом: вона завжди дає 100% одному варіанту
+                // і спотворює масштаб лінійного графіка, але сам голос лишається у накопиченні наступних днів.
                 continue;
             }
 

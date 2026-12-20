@@ -254,7 +254,7 @@ JS
                                 <span itemprop="name"><?= $poll->author->getFullUserName();?></span>
                             </a>
                         </span>
-<?php if ($poll->getAttribute('multiple_choice')): ?>
+<?php if ($multiple): ?>
                         <span class="item_bottom_poll" itemprop="interactionStatistic" itemscope itemtype="https://schema.org/InteractionCounter">
                             <link itemprop="interactionType" href="https://schema.org/VoteAction">
                             <?= Yii::t('poll', 'голосів') ?>: <span itemprop="userInteractionCount"><?= (int) $poll->countPollOptionsVoters ?></span>
@@ -391,7 +391,7 @@ JS
                             $commentsCount = $infoBlockData['commentsCount'];
                             ?>
                             <p itemprop="text">
-<?php if ($poll->getAttribute('multiple_choice')): ?>
+<?php if ($multiple): ?>
                                 <strong><?= Yii::t('poll', 'Кілька варіантів') ?>.</strong>
                                 <?= Yii::t('poll', 'Учасників: {people}. Вибрано відповідей: {choices}.', [
                                     'people' => $infoBlockData['votesTotal'], 'choices' => $infoBlockData['selections'],
@@ -418,7 +418,7 @@ JS
 <?php if (!empty($stats)): ?>
                             <p><?= Yii::t('poll', 'В цьому публічному опитуванні та опитуванні громадської думки представлені такі варіанти відповідей:') ?></p>
                             <?= $infoBlockData['optionsListHtml']; ?>
-<?php if ($mostPopular && !$poll->getAttribute('multiple_choice')): ?>
+<?php if ($mostPopular && !$multiple): ?>
                             <p>
                                 <?= Yii::t('poll',
                                 'Як видно з опитування «{title}» найбільше вибрали варіант «{answer}». За нього проголосували {votes} голосів і це {percent}% від всього голосування.',

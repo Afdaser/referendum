@@ -4,7 +4,6 @@ body.choice-preview {
     color: #565656;
     font: 14px/1.43 Arial, sans-serif;
 }
-.choice-preview *, .choice-preview *::after { box-sizing: border-box; }
 .choice-preview button { font: inherit; cursor: pointer; }
 .choice-preview button:disabled { cursor: not-allowed; }
 .choice-preview main { max-width: 790px; margin: 32px auto; padding: 0 12px; }
@@ -35,6 +34,5 @@ body.choice-preview {
 }
 .choice-result strong { color: #174c31; white-space: nowrap; }
 #choice-limit-field [role=alert] { color: #a52a2a; }
-#poll-chart-settings[hidden], #choice-limit-field[hidden] { display: none; }
 #poll-chart-settings .tab_visual, #poll-chart-settings .tab-pane { max-width: 100%; }
 #poll-chart-settings .tab_visual { overflow-x: auto; }

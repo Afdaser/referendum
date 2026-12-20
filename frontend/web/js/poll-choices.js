@@ -18,11 +18,11 @@
         }
 
         group.addEventListener('change', update);
-        button.addEventListener('click', function () {
-            if (button.type === 'button') {
+        if (group.dataset.previewMessage) {
+            button.addEventListener('click', function () {
                 message.textContent = group.dataset.previewMessage;
-            }
-        });
+            });
+        }
         update();
         window.addEventListener('pageshow', update);
     });

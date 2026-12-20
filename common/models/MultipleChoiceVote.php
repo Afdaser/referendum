@@ -80,7 +80,7 @@ final class MultipleChoiceVote
     }
 
     /** Один учасник на основний запис, один вибір на кожний рядок об'єднання. */
-    public static function breakdown(Poll $poll, $sex, $ageInterval, $country, $registration, $region, bool $daily = false): array
+    private static function breakdown(Poll $poll, $sex, $ageInterval, $country, $registration, $region): array
     {
         $votes = (new Query())->from(['v' => PollVote::tableName()])->where(['v.poll_id' => $poll->id]);
         if ($registration) {
@@ -111,13 +111,10 @@ final class MultipleChoiceVote
         }
 
         $fields = ['v.is_guest'];
-        if ($daily) {
-            $fields['vote_date'] = new Expression('DATE(v.date_add)');
-        }
         $extra = (clone $votes)->innerJoin('{{%poll_vote_extra_option}} e', 'e.vote_id = v.id')
             ->select($fields + ['option_id' => 'e.option_id', 'participant' => new Expression('0')]);
         $votes->select($fields + ['option_id' => 'v.option_id', 'participant' => new Expression('1')])->union($extra, true);
-        $group = $daily ? ['option_id', 'is_guest', 'vote_date'] : ['option_id', 'is_guest'];
+        $group = ['option_id', 'is_guest'];
         return (new Query())->from(['choices' => $votes])
             ->select($group + ['votes' => 'COUNT(*)', 'participants' => 'SUM(participant)'])
             ->groupBy($group)->all();

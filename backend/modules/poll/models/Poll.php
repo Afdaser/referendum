@@ -3,7 +3,6 @@
 namespace backend\modules\poll\models;
 
 use common\models\PollVote;
-use Yii;
 
 /** Редагування типу голосування в адмінці. */
 class Poll extends \common\models\Poll

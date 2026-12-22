@@ -3,7 +3,15 @@ use yii\helpers\Html;
 use common\helpers\PollRegionImage;
 
 /** @var common\models\Poll $model */
-if (Yii::$app->user->isGuest || !Yii::$app->user->identity->isAdmin) { return; }
+if (Yii::$app->user->isGuest) { return; }
+$user = Yii::$app->user->identity;
+if (!$user->isAdmin): ?>
+    <div class="alert alert-warning" role="status">
+        Щоб створити або оновити PNG опитування, увійдіть як адміністратор.
+        Поточний акаунт «<?= Html::encode($user->username) ?>» не має цих прав.
+    </div>
+    <?php return; ?>
+<?php endif;
 \yii\web\YiiAsset::register($this);
 $image = PollRegionImage::info((int) $model->id);
 $domain = Yii::$app->params['langDomains'][$model->poll_language_id] ?? SITE_DOMAIN;

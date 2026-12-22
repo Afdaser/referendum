@@ -17,6 +17,10 @@ use common\models\PollFaq;
 
 <div class="poll-form">
 
+    <?php if (!$model->isNewRecord): ?>
+        <?= $this->render('_region-image', ['model' => $model]) ?>
+    <?php endif; ?>
+
     <?php $form = ActiveForm::begin(); ?>
 
     <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>

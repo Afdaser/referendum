@@ -142,4 +142,31 @@ $this->title = Yii::t('app', 'Панель керування');
             </div>
         <?php endif; ?>
     </div>
+
+    <?php foreach ([1 => 'Голоси за останні 24 години', 7 => 'Голоси за останні 7 днів'] as $days => $heading): ?>
+        <div class="box box-success">
+            <div class="box-header with-border">
+                <h3 class="box-title"><?= $heading ?></h3>
+            </div>
+            <?php if ($data['recentPolls'][$days]): ?>
+                <div class="box-body table-responsive no-padding">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr><th scope="col">Опитування</th><th scope="col" class="text-right">Голоси</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($data['recentPolls'][$days] as $poll): ?>
+                                <tr>
+                                    <td><?= Html::a(Html::encode(Html::decode($poll['title'])), ['/poll/poll/update', 'id' => $poll['id']]) ?></td>
+                                    <td class="text-right">+<?= (int)$poll['votes'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <div class="box-body">За цей період нових голосів немає.</div>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
 </section>

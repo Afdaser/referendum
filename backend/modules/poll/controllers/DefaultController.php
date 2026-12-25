@@ -103,6 +103,22 @@ SQL2;
             'previous' => (int)($commentPeriods['previous_comments'] ?? 0),
         ];
 
+        $now = time();
+        foreach ([1, 7] as $days) {
+            $data['recentPolls'][$days] = Yii::$app->db->createCommand(
+                'SELECT p.id, p.title, COUNT(*) AS votes
+                 FROM {{%poll_vote}} v
+                 JOIN {{%poll}} p ON p.id = v.poll_id
+                 WHERE v.date_add BETWEEN :start AND :end
+                 GROUP BY p.id, p.title
+                 ORDER BY votes DESC, p.id ASC',
+                [
+                    ':start' => date('Y-m-d H:i:s', $now - $days * 86400),
+                    ':end' => date('Y-m-d H:i:s', $now),
+                ]
+            )->queryAll();
+        }
+
         return $this->render('index', ['data' => $data]);
     }
 

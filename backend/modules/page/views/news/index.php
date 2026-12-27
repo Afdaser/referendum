@@ -61,7 +61,9 @@ $this->params['breadcrumbs'][] = $this->title;
                         $path = preg_match('/^[\w-]+$/uD', $model->slug)
                             ? '/news/' . rawurlencode($model->slug)
                             : '/news/view?slug=' . rawurlencode($model->slug);
-                        return Html::a('Перейти на новину', 'https://' . $domain . $path, [
+                        $icon = Html::tag('span', '', ['class' => 'glyphicon glyphicon-eye-open', 'aria-hidden' => 'true']);
+                        return Html::a($icon, 'https://' . $domain . $path, [
+                            'title' => 'Перейти на новину', 'aria-label' => 'Перейти на новину',
                             'target' => '_blank', 'rel' => 'noopener', 'data-pjax' => 0,
                         ]);
                     },

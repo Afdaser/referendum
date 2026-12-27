@@ -25,7 +25,7 @@ use common\models\Language;
             ]);
             ?>
 
-    <?= $form->field($model, 'description')->widget(ashch\tinymce\TinyMce::class); ?>
+    <?= $form->field($model, 'description')->widget(backend\components\AdminTextEditor::class); ?>
 
     <div class="form-group">
         <?= Html::submitButton(Yii::t('app', 'Save'), ['class' => 'btn btn-success']) ?>

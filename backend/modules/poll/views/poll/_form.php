@@ -33,7 +33,7 @@ use common\models\PollFaq;
                 ->hint('Кастомний description для цього опитування. Якщо порожньо — використається шаблон з налаштувань мови.'); ?>
         </div>
     </div>
-    <?= $form->field($model, 'describe')->widget(ashch\tinymce\TinyMce::class); ?>
+    <?= $form->field($model, 'describe')->widget(backend\components\AdminTextEditor::class); ?>
     <?php
     // Завантажуємо індивідуальні FAQ для цього опитування (або показуємо 2 порожні рядки для нового).
     $pollFaqItems = $model->isNewRecord ? [] : PollFaq::find()->where(['poll_id' => $model->id])->orderBy(['position' => SORT_ASC, 'id' => SORT_ASC])->all();

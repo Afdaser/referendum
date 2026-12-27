@@ -20,7 +20,7 @@ use yii\widgets\ActiveForm;
     <?= $form->field($model, 'h1')->textInput(['maxlength' => true]) ?>
     <?= $form->field($model, 'desc')->textarea(['rows' => 2]) ?>
     <?= $form->field($model, 'excerpt')->textarea(['rows' => 3]) ?>
-    <?= $form->field($model, 'content')->widget(ashch\tinymce\TinyMce::class); ?>
+    <?= $form->field($model, 'content')->widget(backend\components\AdminTextEditor::class); ?>
 
     <?php if (!empty($model->image_url)): ?>
         <?php // Показуємо поточне зображення перед вибором нового файлу, щоб редактор не замінив його випадково. ?>

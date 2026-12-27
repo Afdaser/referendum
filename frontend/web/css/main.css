@@ -4321,3 +4321,12 @@ a.btn_read_next_var span {
 @media (max-width: 400px) {
     .title_show_voice--revote { gap: 4px 10px; padding-left: 12px; padding-right: 12px; }
 }
+
+.news-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.news-content img:not([width]) {
+    width: 100%;
+}

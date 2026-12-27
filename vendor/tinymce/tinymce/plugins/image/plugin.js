@@ -1404,7 +1404,7 @@
           api.setData({
             src: {
               value: url,
-              meta: {}
+              meta: { width: '100%', height: '' }
             }
           });
           api.showTab('general');

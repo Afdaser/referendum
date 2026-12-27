@@ -51,8 +51,21 @@ $this->params['breadcrumbs'][] = $this->title;
             ],
             [
                 'class' => ActionColumn::class,
-                // У контролері немає actionView(), тому лишаємо тільки робочі дії для адмінки.
-                'template' => '{update} {delete}',
+                'template' => '{publication} {update} {delete}',
+                'buttons' => [
+                    'publication' => static function ($url, News $model) {
+                        $domain = Yii::$app->params['langDomains'][$model->language_id] ?? null;
+                        if (!$model->is_published || !$domain) {
+                            return '';
+                        }
+                        $path = preg_match('/^[\w-]+$/uD', $model->slug)
+                            ? '/news/' . rawurlencode($model->slug)
+                            : '/news/view?slug=' . rawurlencode($model->slug);
+                        return Html::a('Перейти на новину', 'https://' . $domain . $path, [
+                            'target' => '_blank', 'rel' => 'noopener', 'data-pjax' => 0,
+                        ]);
+                    },
+                ],
                 'urlCreator' => static fn($action, News $model): string => Url::toRoute([$action, 'id' => $model->id]),
             ],
         ],

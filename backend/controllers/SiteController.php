@@ -6,7 +6,10 @@ use common\models\LoginForm;
 use Yii;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
+use yii\helpers\FileHelper;
+use yii\validators\ImageValidator;
 use yii\web\Controller;
+use yii\web\UploadedFile;
 use yii\web\Response;
 
 /**
@@ -28,6 +31,14 @@ class SiteController extends Controller
                         'allow' => true,
                     ],
                     [
+                        'actions' => ['upload-editor-image'],
+                        'allow' => true,
+                        'roles' => ['@'],
+                        'matchCallback' => function () {
+                            return Yii::$app->user->identity->isAdmin;
+                        },
+                    ],
+                    [
                         'actions' => ['logout', 'index'],
                         'allow' => true,
                         'roles' => ['@'],
@@ -38,6 +49,7 @@ class SiteController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'logout' => ['post'],
+                    'upload-editor-image' => ['post'],
                 ],
             ],
         ];
@@ -63,6 +75,30 @@ class SiteController extends Controller
     public function actionIndex()
     {
         return $this->render('index');
+    }
+
+    public function actionUploadEditorImage()
+    {
+        $file = UploadedFile::getInstanceByName('file');
+        $validator = new ImageValidator([
+            'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+            'maxSize' => 5 * 1024 * 1024,
+        ]);
+        if (!$validator->validate($file, $error)) {
+            Yii::$app->response->statusCode = 422;
+            return $this->asJson(['error' => $error]);
+        }
+
+        $urlPath = '/uploads/editor/';
+        $directory = Yii::getAlias('@frontend/web') . $urlPath;
+        $name = Yii::$app->security->generateRandomString() . '.' . strtolower($file->extension);
+        if (!FileHelper::createDirectory($directory) || !$file->saveAs($directory . $name)) {
+            Yii::$app->response->statusCode = 500;
+            return $this->asJson(['error' => 'Не вдалося зберегти зображення.']);
+        }
+
+        $publicBase = Yii::$app->params['editorImageBaseUrl'] ?? SITE_PROTOCOL . SITE_DOMAIN;
+        return $this->asJson(['location' => rtrim($publicBase, '/') . $urlPath . $name]);
     }
 
     /**

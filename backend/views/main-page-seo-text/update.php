@@ -50,7 +50,7 @@ $this->params['breadcrumbs'][] = $domainLabel;
         <?php
         // Використовуємо внутрішній HTML-редактор TinyMCE для SEO-тексту.
         ?>
-        <?= $form->field($model, 'content')->widget(ashch\tinymce\TinyMce::class); ?>
+        <?= $form->field($model, 'content')->widget(backend\components\AdminTextEditor::class); ?>
 
         <?= $form->field($model, 'scripts')->textarea(['rows' => 8])
             ->hint('HTML-код із тегами &lt;script&gt;, зокрема JSON-LD. Виводиться у head лише на першій сторінці головної цього домену, без пагінації.'); ?>

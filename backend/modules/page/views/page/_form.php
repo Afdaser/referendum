@@ -31,7 +31,7 @@ use common\models\Language;
     <?php // SEO-заголовок для HTML <title>. ?>
     <?= $form->field($model, 'title')->label('Заголовок')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'content')->widget(ashch\tinymce\TinyMce::class); ?>
+    <?= $form->field($model, 'content')->widget(backend\components\AdminTextEditor::class); ?>
 
     <?php // SEO-опис сторінки, буде використаний як meta-description. ?>
     <?= $form->field($model, 'describe')->label('meta-description')->textarea(['rows' => 6]) ?>

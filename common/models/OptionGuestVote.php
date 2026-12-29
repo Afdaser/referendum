@@ -65,7 +65,7 @@ class OptionGuestVote extends ActiveRecord
             [['guest_ip_key'], 'required'],
             [['age_interval'], 'in', 'range' => array_keys(User::getUserAgeIntervalList())],
             [['sex_at_birth'], 'in', 'range' => [User::SEX_MAN, User::SEX_WOMAN]],
-            [['country_code'], 'in', 'range' => ['US', 'NZ', 'UA']],
+            [['country_code'], 'in', 'range' => ['US', 'NZ', 'UA', 'NO']],
             [['state_code'], function ($attribute) {
                 if (!is_string($this->$attribute) || !array_key_exists($this->$attribute, VoteLocations::regions($this->country_code))) {
                     $this->addError($attribute, 'Choose a valid region for the selected country.');

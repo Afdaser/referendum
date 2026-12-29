@@ -16,6 +16,12 @@ $labels = [1 => 'Стать при народженні', 2 => 'Ваша вік�
 $countryLabel = $isUa ? 'Країна: Україна' : ($isNz ? 'Країна: Нова Зеландія' : 'Країна: США');
 $regionLabel = $isUa ? 'Область або місто' : ($isNz ? 'Регіон' : 'Штат');
 $regionPrompt = $isUa ? 'Оберіть область або місто' : ($isNz ? 'Оберіть регіон' : 'Оберіть штат');
+if ($countryCode === 'NO') {
+    $labels[3] = 'У якому регіоні ви проживаєте?';
+    $countryLabel = 'Норвегія';
+    $regionLabel = 'Регіон';
+    $regionPrompt = 'Оберіть регіон';
+}
 $label = $labels[$step];
 ?>
 <section class="guest-sample" aria-label="<?= Html::encode(Yii::t('poll', $label)); ?>">

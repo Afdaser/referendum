@@ -1,4 +1,16 @@
-# referendum-social
+# Referendum Social
+
+Referendum Social is an online polling platform where people can ask questions, share their views, and explore how other participants respond. The English-language edition focuses on topics relevant to the United States, including politics, society, media, technology, and everyday life.
+
+Explore the [latest USA public opinion (polls)](https://en.referendum.social/) to find questions, cast your vote, and view the results.
+
+Visit the English-language website at <https://en.referendum.social/>.
+
+Participants can vote as guests or with a registered account. Registered users can create polls with a single answer or multiple selections, depending on the question. Poll pages bring together answer counts, charts, comments, and related polls so visitors can follow a topic and take part in the discussion.
+
+Optional demographic information lets participants explore results by age, sex, and US state where those details are available. The results reflect the people who choose to participate in each poll. Administrators can also publish downloadable result images with demographic breakdowns and an update timestamp.
+
+This repository contains the application behind Referendum Social, built with PHP and the Yii framework.
 
 Документацію дивіться у [docs/overview.md](docs/overview.md).
 

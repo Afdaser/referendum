@@ -107,6 +107,54 @@ class Poll extends ActiveRecord
         return '{{%poll}}';
     }
 
+    private function needsPublicNumber(): bool
+    {
+        return $this->hasAttribute('public_number') && $this->poll_language_id
+            && ($this->isNewRecord || $this->isAttributeChanged('poll_language_id', false));
+    }
+
+    public function isTransactional($operation)
+    {
+        if (($operation === self::OP_INSERT || $operation === self::OP_UPDATE) && $this->needsPublicNumber()) {
+            return true;
+        }
+        return parent::isTransactional($operation);
+    }
+
+    public function beforeSave($insert)
+    {
+        if (!parent::beforeSave($insert)) {
+            return false;
+        }
+        if (!$this->needsPublicNumber()) {
+            return true;
+        }
+
+        // Серіалізуємо видачу номерів навіть для першого опитування піддомену.
+        $db = static::getDb();
+        $params = [':language' => (int) $this->poll_language_id];
+        $db->createCommand('SELECT id FROM {{%language}} WHERE id = :language FOR UPDATE', $params)
+            ->queryScalar();
+
+        // Під час поетапного запуску старий код міг записати рядки без номера.
+        $numbers = $db->createCommand(
+            'SELECT COALESCE(public_number, id) AS number FROM {{%poll}}
+             WHERE poll_language_id = :language ORDER BY number FOR UPDATE',
+            $params
+        )->queryColumn();
+        $next = 1;
+        foreach ($numbers as $number) {
+            if ((int) $number > $next) {
+                break;
+            }
+            if ((int) $number === $next) {
+                ++$next;
+            }
+        }
+        $this->public_number = $next;
+        return true;
+    }
+
     /**
      * {@inheritdoc}
      */

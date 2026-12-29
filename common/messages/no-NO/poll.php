@@ -141,8 +141,8 @@ return array(
         'Нові відповіді'=>'Nye svar',
         'Сторінку не знайдено'=>'Side ikke funnet',
         // Уточнюємо, що вкладки перемикають саме списки опитувань.
-        'Найновіше' => 'Nyeste meningsmålinger',
-        'Популярне' => 'Populære meningsmålinger',
+        'Найновіше' => 'Nyeste',
+        'Популярне' => 'Populære',
         'від'=>'Fra',
         'до'=>'til',
         'Закрите до кількості голосів'=>'Stengt til antall stemmer:',

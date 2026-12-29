@@ -41,7 +41,7 @@ $acceptButtonLabel = $setting !== null
                 class="cookie-consent__link"
                 target="_blank"
                 rel="noopener noreferrer"
-            >Cookie Policy</a>
+            ><?= Html::encode(Yii::t('main', 'Політика використання файлів cookie')); ?></a>
         </p>
         <div class="cookie-consent__actions">
             <button type="button" class="cookie-consent__btn cookie-consent__btn--essential" data-cookie-consent-action="essential">

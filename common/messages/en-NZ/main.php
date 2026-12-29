@@ -4,6 +4,7 @@
 
 // Это я добавил для теста, переводить будет заказчик
 return array(
+    'Політика використання файлів cookie' => 'Cookie Policy',
 		'Online-statistic.com найкращі опитування за день'=>'Online-statistic.com best poll for day',// tags
         'Гарячі теми'=>'Hot topics',
         'Сайт зроблений як унікальна платформа для опитувань. Кожен може створити опитування на любу тему яку він забажає, та відповісти на опитування інших.'=>'The site is made as a unique platform for the polls. Everyone can create a poll on any topic they want and answer the polls of others.',

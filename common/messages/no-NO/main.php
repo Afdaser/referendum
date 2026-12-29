@@ -1,6 +1,7 @@
 <?php
 // Это я добавил для теста, переводить будет заказчик
 return array(
+    'Політика використання файлів cookie' => 'Retningslinjer for informasjonskapsler',
 		'Online-statistic.com найкращі опитування за день'=>'Online-statistic.com er dagens beste avstemning',// tags
         'Гарячі теми'=>'Varme emner',
         'Сайт зроблений як унікальна платформа для опитувань. Кожен може створити опитування на любу тему яку він забажає, та відповісти на опитування інших.'=>'The site is made as a unique platform for the polls. Anyone can create a poll on the topic dear he wishes, and respond to others polls.',

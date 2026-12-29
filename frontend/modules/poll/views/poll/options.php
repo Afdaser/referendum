@@ -23,7 +23,7 @@ use yii\helpers\Json;
 <?php if (!$poll->isShowResult() && empty($showChart)): ?>
     <form method="post" action="<?= Url::toRoute(['/poll/poll/vote']); ?>" class="poll-option-form"
           data-guest-vote="<?= Yii::$app->user->isGuest ? '1' : '0'; ?>"
-          data-poll-url="<?= Url::toRoute(['/poll/poll/view', 'id' => $poll->id, '#' => 'poll-options']); ?>">
+          data-poll-url="<?= Url::toRoute(['/poll/poll/view', 'id' => $poll, '#' => 'poll-options']); ?>">
         <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
         <?php foreach($poll->pollOptions as $option):?>
             <div class="item_chose_poll">
@@ -35,7 +35,7 @@ use yii\helpers\Json;
         <?php endforeach;?>
     </form>
     <div class="item_chose_poll see_results">
-        <form method="post" action="<?= Url::toRoute(['/poll/poll/view', 'id' => $poll->id]); ?>">
+        <form method="post" action="<?= Url::toRoute(['/poll/poll/view', 'id' => $poll]); ?>">
             <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
             <input type="hidden" name="result" value="1">
             <button type="submit" class="radio_link poll-see-results">

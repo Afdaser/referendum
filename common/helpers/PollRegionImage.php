@@ -252,7 +252,7 @@ class PollRegionImage
             imagecopyresampled($image, $logo, 40, 15, 0, 0, 184, 58, imagesx($logo), imagesy($logo));
             imagedestroy($logo);
         }
-        $source = $domain . '/poll/' . (int) $poll->id;
+        $source = $domain . '/poll/' . $poll->publicNumber;
         $sourceSize = 24;
         do {
             $box = imagettfbbox($sourceSize, 0, $bold, $source);

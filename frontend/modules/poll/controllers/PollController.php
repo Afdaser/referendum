@@ -105,7 +105,7 @@ class PollController extends \yii\web\Controller
 
         $langDomains = Yii::$app->params['langDomains'] ?? [];
         $canonicalDomain = $langDomains[$poll->poll_language_id] ?? 'en.referendum.social';
-        $canonicalUrl = 'https://' . $canonicalDomain . '/poll/' . $poll->id;
+        $canonicalUrl = 'https://' . $canonicalDomain . '/poll/' . $poll->publicNumber;
         $pendingGuestVote = $this->getPendingGuestVote($poll->id);
         $guestSamplePending = $pendingGuestVote !== null;
         // Keep the optional step on the voting host: session cookies may be host-only.

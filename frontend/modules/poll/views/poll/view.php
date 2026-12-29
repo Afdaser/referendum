@@ -22,9 +22,7 @@ $showVoteFilters = !$multiple || !empty($choiceReport);
 $locationCountryCode = \common\helpers\VoteLocations::countryForHost(Yii::$app->request->hostName);
 $locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна'][$locationCountryCode] ?? null;
 
-if (!empty($poll->pollLanguage)) {
-    Yii::$app->params['canonical'] = Yii::$app->urlManager->createPollLangUrl($poll->pollLanguage->name, '//poll/view', array('id' => $poll->id));
-}
+Yii::$app->params['canonical'] = $poll->getAbsoluteUrl();
 
 // Підтримуємо формат hash-посилання #reply-{id} як при першому відкритті,
 // так і при кліку по «Відповісти» без перезавантаження сторінки.
@@ -286,7 +284,7 @@ JS
 <?php foreach ($relatedPolls as $relatedPoll): ?>
                             <div class="related-polls-item">
                                 <span class="related-polls-score"><?= (int) $relatedPoll->countPollOptionsVoters; ?></span>
-                                <a class="related-polls-link" href="<?= Url::toRoute(['/poll/poll/view', 'id' => $relatedPoll->id]); ?>">
+                                <a class="related-polls-link" href="<?= Url::toRoute(['/poll/poll/view', 'id' => $relatedPoll]); ?>">
                                     <span class="related-polls-link-text"><?= Html::encode(Html::decode($relatedPoll->title)); ?></span>
                                 </a>
                             </div>

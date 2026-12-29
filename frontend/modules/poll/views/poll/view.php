@@ -20,7 +20,7 @@ $changeableVote = $changeableVote ?? null;
 $showChangeVote = $changeableVote !== null && ($multiple || $poll->isShowResult());
 $showVoteFilters = !$multiple || !empty($choiceReport);
 $locationCountryCode = \common\helpers\VoteLocations::countryForHost(Yii::$app->request->hostName);
-$locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна'][$locationCountryCode] ?? null;
+$locationCountryLabel = ['US' => 'USA', 'NZ' => 'New Zealand', 'UA' => 'Україна', 'NO' => 'Norge'][$locationCountryCode] ?? null;
 
 if (!empty($poll->pollLanguage)) {
     Yii::$app->params['canonical'] = Yii::$app->urlManager->createPollLangUrl($poll->pollLanguage->name, '//poll/view', array('id' => $poll->id));

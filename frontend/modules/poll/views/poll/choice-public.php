@@ -9,7 +9,7 @@ $showResults = $showResults ?? $poll->isShowResult();
 if ($card && $showResults && !$locked) {
     $report = ['poll' => $poll, 'results' => \common\models\MultipleChoiceVote::results($poll)];
 }
-$view = ['/poll/poll/view', 'id' => $poll->id, '#' => 'poll-options'];
+$view = ['/poll/poll/view', 'id' => $poll, '#' => 'poll-options'];
 ?>
 <div class="<?= !empty($report) ? 'container_graph poll-choice-results' : 'inner_block_chosen' ?>">
     <?php if (!$card && ($error = Yii::$app->session->getFlash('choiceError'))): ?>

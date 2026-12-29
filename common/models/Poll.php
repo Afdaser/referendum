@@ -785,34 +785,25 @@ class Poll extends ActiveRecord
      */
     public function getUrl()
     {
-        if(is_null(self::$subdomen)){
-            $host = explode('.', $_SERVER['SERVER_NAME']);
-            if(in_array($host[0], array('en', 'uk', 'ua' , 'ru', 'no'))){
-                $subdomen = $host[0];
-            }else{
-                $subdomen = '';
-            }
+        $domain = Yii::$app->params['langDomains'][$this->poll_language_id] ?? null;
+        if (Yii::$app->request instanceof \yii\web\Request && Yii::$app->request->hostName === $domain) {
+            return '/poll/' . $this->publicNumber;
         }
-        if($subdomen === ''){
-            return SITE_PROTOCOL."{$this->language->name}.".SITE_DOMAIN."/poll/{$this->id}";
-//            return "http s://{$this->language->name}.".SITE_DOMAIN."/poll/{$this->id}";
-//            $prefix = str_replace('http s://on', "http s://{$this->language->name}.on", self::MAIN_DOMAIN);
-//            return $prefix.'/poll/'.$this->id;
-        }else{
-            return '/poll/'.$this->id;
-        }
-
-//        return Yii::$app->createUrl('poll/view', array('id' => $this->id));
+        return $this->getAbsoluteUrl();
     }
 
-    /**
-     * Return SEO AbsoluteUrl from Pool
-     * @return string
-     */
     public function getAbsoluteUrl()
     {
-        return SITE_PROTOCOL . $this->language->name . '.' . SITE_DOMAIN . '/poll/' . $this->id;
+        $domain = Yii::$app->params['langDomains'][$this->poll_language_id]
+            ?? $this->language->name . '.' . SITE_DOMAIN;
+        return SITE_PROTOCOL . $domain . '/poll/' . $this->publicNumber;
     }
+
+    public function getPublicNumber(): int
+    {
+        return (int) ($this->getAttribute('public_number') ?? $this->id);
+    }
+
 /* TODO: Remove_Yii1_code * /
     public function yiiOnegetUrl()
     {
@@ -2059,7 +2050,7 @@ class Poll extends ActiveRecord
             } else {
                 switch ($token) {
                     case '@title': $value = $this->title; break;
-                    case '@id': $value = $this->id; break;
+                    case '@id': $value = $this->publicNumber; break;
                     case '@tags':
                     case '@tags_plain':
                         $value = implode(', ', array_map(static function (Tag $tag) {
@@ -2117,7 +2108,7 @@ class Poll extends ActiveRecord
 
         $replacements = [
             '@title' => $this->title,
-            '@id' => (string) $this->id,
+            '@id' => (string) $this->publicNumber,
             '@date' => $data['date'],
             '@date_iso' => $data['dateIso'],
             '@date_day' => $data['dateDay'],

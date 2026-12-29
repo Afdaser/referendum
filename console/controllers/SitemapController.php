@@ -138,9 +138,13 @@ class SitemapController extends Controller
 
     protected static function generatePoll()
     {
+        $columns = ['p.id', 'p.poll_language_id', 'p.updated_at'];
+        if (Poll::getTableSchema()->getColumn('public_number')) {
+            $columns[] = 'p.public_number';
+        }
         $list = Poll::find()
             // Беремо останню зміну самого опитування, без додаткових обчислень і перевірок.
-            ->select(['p.id', 'p.poll_language_id', 'p.updated_at'])
+            ->select($columns)
             ->from('poll p')
             ->published()
             ->orderBy(['p.updated_at' => SORT_DESC ])
@@ -160,7 +164,7 @@ class SitemapController extends Controller
             }
             if(!empty($item['poll_language_id']) && !empty($item['id'])){
                 self::$data['poll']['links'][$item['poll_language_id']][] = [
-                    'url' => 'https://'.static::$subdomains[$item['poll_language_id']] . '.' . SITE_DOMAIN . '/poll/' . $item['id'],
+                    'url' => 'https://'.static::$subdomains[$item['poll_language_id']] . '.' . SITE_DOMAIN . '/poll/' . ($item['public_number'] ?? $item['id']),
                     'lastmod' => $date,
                     'changefreq' => 'weekly',
                     'priority' =>  '0.7',

@@ -6,6 +6,7 @@ use Yii;
 use yii\web\UrlManager;
 use common\models\Language;
 use common\models\Poll;
+use common\helpers\VoteChange;
 
 /**
  * Description of LanguageUrlManager
@@ -64,13 +65,20 @@ class LanguageUrlManager extends UrlManager {
         if (!$poll) {
             return parent::createUrl(['/poll/site/index']);
         }
+        $domain = Yii::$app->params['langDomains'][$poll['poll_language_id']] ?? null;
+        $crossHost = $domain && $domain !== Yii::$app->request->hostName;
+        if ($crossHost && Yii::$app->user->isGuest
+            && Yii::$app->session->has(VoteChange::SAMPLE_PREFIX . $poll['id'])) {
+            // Анкета прив’язана до сесії на цьому хості. Публічний номер тут може належати іншому опитуванню.
+            $anchor = isset($params['#']) ? '#' . $params['#'] : '';
+            unset($params[0], $params['#']);
+            $params['id'] = $poll['id'];
+            return parent::createUrl([$route]) . '?' . http_build_query($params) . $anchor;
+        }
+
         $params['id'] = $poll['public_number'] ?? $poll['id'];
         $path = parent::createUrl($params);
-        $domain = Yii::$app->params['langDomains'][$poll['poll_language_id']] ?? null;
-        if ($domain && $domain !== Yii::$app->request->hostName) {
-            return SITE_PROTOCOL . $domain . $path;
-        }
-        return $path;
+        return $crossHost ? SITE_PROTOCOL . $domain . $path : $path;
     }
 
     public function parseRequest($request)

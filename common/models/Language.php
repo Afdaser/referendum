@@ -135,7 +135,7 @@ class Language extends ActiveRecord
             'uk-UA' => 'Україна',
             'ru-RU' => 'Россия',
             'en-US' => 'United States',
-            'no-NO' => 'Норвегія',
+            'no-NO' => 'Norge',
             'en-NZ' => 'New Zealand',
         ];
         $locale = $language->locale;

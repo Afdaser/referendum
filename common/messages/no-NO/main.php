@@ -8,6 +8,8 @@ return array(
         'соцопрос, соцопросы, соцопитування'=>'meningsmåling, meningsmålinger',
         'Актуальні для вас теми'=>'Relevant for deg',
         'Ваші опитування'=>'Meningsmålingene dine',
+        'Ця сторінка наразі пуста, тому що вона працює тільки для зареєстрованих користувачів.'=>'Denne siden er tom fordi den bare er tilgjengelig for registrerte brukere.',
+        'Ця сторінка наразі пуста, тому що вона показує топ опитувань, які підходять саме вам, і працює тільки для зареєстрованих користувачів.'=>'Denne siden er tom fordi den viser de beste meningsmålingene for deg og bare er tilgjengelig for registrerte brukere.',
         'Опис'=>'Nylige meningsmålinger til deg',
         'Опис1'=>'Nylige meningsmålinger til deg',
         'слова моїх опитувань'=>'sosiologisk undersøkelse, meningsmålinger',

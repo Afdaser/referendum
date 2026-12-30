@@ -248,6 +248,7 @@ class Tag extends ActiveRecord
             '@latestdate' => 'Дата публікації останнього опитування.',
             '@mostcomments' => 'Кількість коментарів у найактивнішому обговоренні.',
             '@totalvotes' => 'Сумарна кількість голосів в усіх активних опитуваннях.',
+            '@median_votes' => 'Медіана голосів на активне опитування, включно з опитуваннями без голосів.',
             '@mostcommentedlink' => 'Посилання на опитування з найбільшою кількістю коментарів.',
             '@votes90d' => 'Кількість нових голосів за останні 90 днів у межах тегу.',
             '@polls90d' => 'Кількість нових опитувань за останні 90 днів у межах тегу.',
@@ -287,6 +288,7 @@ class Tag extends ActiveRecord
         $mostCommentedPoll = null;
         $mostComments = 0;
 
+        $voteCounts = [];
         foreach ($polls as $poll) {
             if ($latestPoll === null || strtotime($poll->date_add) > strtotime($latestPoll->date_add)) {
                 $latestPoll = $poll;
@@ -300,6 +302,7 @@ class Tag extends ActiveRecord
 
             $pollVotes = $poll->countPollOptionsVoters;
             $totalVotes += $pollVotes;
+            $voteCounts[] = (int) $pollVotes;
 
             $commentCount = $poll->getCommentsCount();
             $totalComments += $commentCount;
@@ -311,10 +314,11 @@ class Tag extends ActiveRecord
         }
 
         $averageVotes = $pollCount > 0 ? $totalVotes / $pollCount : 0;
+        sort($voteCounts, SORT_NUMERIC);
+        $median = $pollCount ? ($voteCounts[intdiv($pollCount - 1, 2)] + $voteCounts[intdiv($pollCount, 2)]) / 2 : 0;
         $averageComments = $pollCount > 0 ? $totalComments / $pollCount : 0;
         $latestDate = $latestPoll ? $formatter->asDate(strtotime($latestPoll->date_add), 'long') : '';
 
-        // Для блоку "Latest activity" рахуємо окрему оперативну статистику.
         // На прохання бізнесу виводимо динаміку голосів саме за 90 днів.
         $votesFromDate = date('Y-m-d H:i:s', strtotime('-90 days'));
         // Усі метрики цього блоку рахуємо в одному періоді — 90 днів.
@@ -404,6 +408,7 @@ class Tag extends ActiveRecord
             '@latestdate' => $latestDate,
             '@mostcomments' => $mostComments,
             '@totalvotes' => $totalVotes,
+            '@median_votes' => $median,
             '@mostcommentedlink' => $mostCommentedPoll ? Html::a(
                 Html::encode($mostCommentedPoll->title),
                 $mostCommentedPoll->getUrl()
@@ -432,23 +437,6 @@ class Tag extends ActiveRecord
             'activePoll90d' => $activePoll90d,
             'replacements' => $replacements,
         ];
-    }
-
-    /**
-     * Повертає HTML блоку «Latest activity in {TAG} polls».
-     * Якщо шаблон у адмінці порожній — блок не показуємо.
-     */
-    public function getLatestActivityBlockHtml(): string
-    {
-        $staticText = $this->getStaticTextRecord();
-        if (!$staticText || trim((string) $staticText->latest_activity_template) === '') {
-            // Нічого не рендеримо, якщо адміністратор не задав шаблон явно.
-            return '';
-        }
-
-        $data = $this->getStaticContentData();
-
-        return $this->replaceTokens($staticText->latest_activity_template, $data['replacements']);
     }
 
     /**
@@ -518,6 +506,12 @@ class Tag extends ActiveRecord
     {
         $tokens = [
             '@age_groups' => 'Вікові групи з голосами.',
+            '@age_top' => 'Найактивніші вікові групи (усі при однаковій кількості).',
+            '@last_vote_date' => 'Дата останнього голосу.',
+            '@region_percent' => 'Відсоток усіх голосів із відомим регіоном.',
+            '@guest_percent' => 'Відсоток гостьових голосів.',
+            '@registered_percent' => 'Відсоток голосів зареєстрованих користувачів.',
+            '@active_polls_7d' => 'Скільки опитувань отримали голос за останні сім діб.',
             '@age_group_count' => 'Кількість представлених вікових груп.',
             '@age_votes' => 'Вікові групи та кількість голосів у кожній.',
             '@sex_votes' => 'Статі та кількість голосів для кожної.',
@@ -565,6 +559,11 @@ class Tag extends ActiveRecord
                 }
             }
             $this->voteTokens['@age_groups'] = implode(', ', $names);
+            $groups = User::getUserAgeIntervalList();
+            $known = array_intersect_key($counts, $groups);
+            $leaders = $known ? array_keys($known, max($known)) : [];
+            $this->voteTokens['@age_top'] = implode(', ', array_intersect_key($groups, array_flip($leaders)))
+                ?: Yii::t('tag', 'Немає даних');
             $this->voteTokens['@age_group_count'] = count($names);
             $this->voteTokens['@age_votes'] = implode(', ', $rows);
         }
@@ -594,6 +593,10 @@ class Tag extends ActiveRecord
             }
             $this->voteTokens['@region_votes'] = implode(', ', $rows);
             $this->voteTokens['@region_count'] = count($regions);
+            if (isset($needed['@region_percent'])) {
+                $total = (int) (clone $votes)->count();
+                $this->voteTokens['@region_percent'] = $total ? round(100 * array_sum(array_column($regions, 'votes')) / $total, 1) : 0;
+            }
             $this->voteTokens['@top_region'] = Html::encode($regions[0]['name'] ?? '');
             $this->voteTokens['@top_region_votes'] = (int) ($regions[0]['votes'] ?? 0);
         }
@@ -609,6 +612,22 @@ class Tag extends ActiveRecord
             $periods["@votes_$year"] = ["$year-01-01", ($year + 1) . '-01-01'];
         }
         $select = [];
+        if (isset($needed['@last_vote_date'])) {
+            $date = (clone $votes)->max('v.date_add');
+            $this->voteTokens['@last_vote_date'] = $date ? substr($date, 0, 10) : Yii::t('tag', 'Немає даних');
+        }
+        if (isset($needed['@guest_percent']) || isset($needed['@registered_percent'])) {
+            $counts = (clone $votes)->select(['n' => 'COUNT(*)', 'v.is_guest'])->groupBy('v.is_guest')->indexBy('is_guest')->column();
+            $total = array_sum($counts);
+            foreach ([0 => '@registered_percent', 1 => '@guest_percent'] as $key => $token) {
+                $this->voteTokens[$token] = $total ? round(100 * ($counts[$key] ?? 0) / $total, 1) : 0;
+            }
+        }
+        if (isset($needed['@active_polls_7d'])) {
+            $this->voteTokens['@active_polls_7d'] = (clone $votes)
+                ->andWhere(['between', 'v.date_add', date('Y-m-d H:i:s', strtotime('-7 days')), date('Y-m-d H:i:s')])
+                ->count('DISTINCT v.poll_id');
+        }
         foreach (array_intersect_key($periods, $needed) as $token => [$from, $to]) {
             $name = substr($token, 1);
             $select[$name] = new Expression("COUNT(CASE WHEN v.date_add >= :{$name}From AND v.date_add < :{$name}To THEN 1 END)",

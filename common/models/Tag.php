@@ -40,6 +40,7 @@ class Tag extends ActiveRecord
      */
     private $_staticContentData;
     private $voteTokens = [];
+    private ?string $relatedTagsText = null;
 
     /**
      * Кеш сформованих елементів FAQ, щоб не перевантажувати базу.
@@ -231,6 +232,7 @@ class Tag extends ActiveRecord
     {
         return self::voteTokenDescriptions() + [
             '@tag' => 'Назва тегу.',
+            '@related_tags' => 'До 5 тегів цієї мови, які найчастіше зустрічаються разом із поточним тегом. У дужках — кількість спільних активних опитувань.',
             '@countpoll' => 'Кількість активних опитувань з цим тегом.',
             '@firstdate' => 'Дата появи першого опитування за тегом.',
             '@lastdate' => 'Дата додавання найновішого опитування.',
@@ -664,11 +666,36 @@ class Tag extends ActiveRecord
         }
 
         preg_match_all('/@[a-z0-9_]+/i', $value, $matches);
+        if (in_array('@related_tags', $matches[0], true)) {
+            $replacements['@related_tags'] = $this->getRelatedTagsText();
+        }
         $needed = array_intersect_key(self::voteTokenDescriptions(), array_flip($matches[0]));
         if (array_diff_key($needed, $this->voteTokens)) {
             $this->loadVoteTokens($needed);
         }
         return strtr($value, $replacements + $this->voteTokens);
+    }
+
+    private function getRelatedTagsText(): string
+    {
+        if ($this->relatedTagsText === null) {
+            $rows = (new Query())->from(['current_tag' => PollTag::tableName()])
+                ->innerJoin(['p' => Poll::tableName()], 'p.id = current_tag.poll_id')
+                ->innerJoin(['pt' => PollTag::tableName()], 'pt.poll_id = p.id AND pt.tag_id <> current_tag.tag_id')
+                ->innerJoin(['t' => self::tableName()], 't.id = pt.tag_id')
+                ->where(['current_tag.tag_id' => $this->id, 'p.status' => Poll::POLL_STATUS_ACTIVE,
+                    't.language_id' => $this->language_id])
+                ->select(['t.name', 'polls' => new Expression('COUNT(DISTINCT p.id)')])
+                ->groupBy(['t.id', 't.name'])
+                ->orderBy(['polls' => SORT_DESC, 't.name' => SORT_ASC, 't.id' => SORT_ASC])
+                ->limit(5)->all();
+            $items = [];
+            foreach ($rows as $row) {
+                $items[] = Html::encode($row['name']) . ' (' . $row['polls'] . ')';
+            }
+            $this->relatedTagsText = $items ? implode(', ', $items) : Yii::t('tag', 'Немає даних');
+        }
+        return $this->relatedTagsText;
     }
 
     /**

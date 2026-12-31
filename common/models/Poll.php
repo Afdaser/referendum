@@ -505,20 +505,26 @@ class Poll extends ActiveRecord
     public function getVotedAgeIntervals(): array
     {
         $intervals = User::getUserAgeIntervalList();
-        $age = 'TIMESTAMPDIFF(YEAR, p.date_birthday, CURDATE())';
-        $cases = [];
-        foreach ($intervals as $index => $label) {
-            $bounds = User::getAgesByIntervalIndex($index);
-            $cases[] = "WHEN $age BETWEEN {$bounds['min']} AND {$bounds['max']} THEN $index";
-        }
-        $expression = 'CASE WHEN v.is_guest = 1 THEN v.age_interval '
-            . implode(' ', $cases) . ' END';
-        $voted = (new Query())->select(['age_interval' => new Expression($expression)])->distinct()
+        $voted = (new Query())->select(['age_interval' => self::voteAgeExpression()])->distinct()
             ->from(['v' => PollVote::tableName()])
             ->leftJoin(['p' => Profile::tableName()], 'p.user_id = v.user_id AND v.is_guest = 0')
             ->where(['v.poll_id' => $this->id])->column(static::getDb());
 
         return array_intersect_key($intervals, array_fill_keys($voted, true));
+    }
+
+    /** Age bucket for vote v and registered profile p. */
+    public static function voteAgeExpression(): Expression
+    {
+        $age = 'TIMESTAMPDIFF(YEAR, p.date_birthday, CURDATE())';
+        $cases = [];
+        foreach (User::getUserAgeIntervalList() as $index => $label) {
+            $bounds = User::getAgesByIntervalIndex($index);
+            $cases[] = "WHEN $age BETWEEN {$bounds['min']} AND {$bounds['max']} THEN $index";
+        }
+        $expression = 'CASE WHEN v.is_guest = 1 THEN v.age_interval '
+            . implode(' ', $cases) . ' END';
+        return new Expression($expression);
     }
 
     private function getVotedAgesText(): string
@@ -1840,12 +1846,10 @@ class Poll extends ActiveRecord
 
 
     /** Назва календарного місяця в тому самому часовому поясі, що й підрахунок голосів. */
-    private function getVoteMonthLabel(bool $previous = false): string
+    public static function voteMonthLabel(int $offset = 0): string
     {
         $month = new \DateTimeImmutable('first day of this month midnight');
-        if ($previous) {
-            $month = $month->modify('-1 month');
-        }
+        $month = $month->modify("$offset months");
         $names = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
             'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
         // Норвезький каталог перекладів у проєкті використовує код no-NO.
@@ -2052,7 +2056,7 @@ class Poll extends ActiveRecord
                 $periodVotes = $periodVotes ?? $this->getStaticPeriodVotes();
                 $value = $periodVotes[$periodTokens[$token]];
             } elseif ($token === '@month' || $token === '@pmonth') {
-                $value = $this->getVoteMonthLabel($token === '@pmonth');
+                $value = self::voteMonthLabel($token === '@pmonth' ? -1 : 0);
             } elseif (isset($dateFormats[$token])) {
                 $timestamp = $this->date_add ? strtotime($this->date_add) : null;
                 $value = $timestamp ? date($dateFormats[$token], $timestamp) : '';
@@ -2153,7 +2157,7 @@ class Poll extends ActiveRecord
 
         foreach (['@month' => false, '@pmonth' => true] as $token => $previous) {
             if (strpos($template, $token) !== false) {
-                $replacements[$token] = Html::encode($this->getVoteMonthLabel($previous));
+                $replacements[$token] = Html::encode(self::voteMonthLabel($previous ? -1 : 0));
             }
         }
         if (strpos($template, '@voted_ages') !== false) {

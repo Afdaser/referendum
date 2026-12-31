@@ -9,6 +9,7 @@ use common\models\Poll;
 use common\models\TagStaticText;
 use common\models\TagStaticFaq;
 use yii\db\Query;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "{{%tag}}".
@@ -38,6 +39,7 @@ class Tag extends ActiveRecord
      * @var array|null
      */
     private $_staticContentData;
+    private $voteTokens = [];
 
     /**
      * Кеш сформованих елементів FAQ, щоб не перевантажувати базу.
@@ -227,7 +229,7 @@ class Tag extends ActiveRecord
      */
     public static function getInfoTextTokens()
     {
-        return [
+        return self::voteTokenDescriptions() + [
             '@tag' => 'Назва тегу.',
             '@countpoll' => 'Кількість активних опитувань з цим тегом.',
             '@firstdate' => 'Дата появи першого опитування за тегом.',
@@ -446,7 +448,7 @@ class Tag extends ActiveRecord
 
         $data = $this->getStaticContentData();
 
-        return strtr($staticText->latest_activity_template, $data['replacements']);
+        return $this->replaceTokens($staticText->latest_activity_template, $data['replacements']);
     }
 
     /**
@@ -464,7 +466,7 @@ class Tag extends ActiveRecord
 
         $data = $this->getStaticContentData();
 
-        return strtr($staticText->content, $data['replacements']);
+        return $this->replaceTokens($staticText->content, $data['replacements']);
     }
 
     /**
@@ -512,6 +514,113 @@ class Tag extends ActiveRecord
     /**
      * Завантажує повʼязаний запис TagStaticText лише один раз за запит.
      */
+    private static function voteTokenDescriptions(): array
+    {
+        $tokens = [
+            '@age_groups' => 'Вікові групи з голосами.',
+            '@age_group_count' => 'Кількість представлених вікових груп.',
+            '@age_votes' => 'Вікові групи та кількість голосів у кожній.',
+            '@sex_votes' => 'Статі та кількість голосів для кожної.',
+            '@votes_male' => 'Кількість голосів чоловіків.',
+            '@votes_female' => 'Кількість голосів жінок.',
+            '@region_votes' => 'Регіони та кількість голосів у кожному.',
+            '@region_count' => 'Кількість представлених регіонів.',
+            '@top_region' => 'Найактивніший регіон (за рівності — перший за назвою).',
+            '@top_region_votes' => 'Кількість голосів у найактивнішому регіоні.',
+            '@month' => 'Поточний місяць і рік.',
+            '@pmonth' => 'Попередній місяць і рік.',
+            '@next_month' => 'Наступний місяць і рік.',
+            '@votes_this_month' => 'Голоси за поточний місяць.',
+            '@votes_last_month' => 'Голоси за попередній місяць.',
+            '@votes_next_month' => 'Голоси за наступний місяць.',
+        ];
+        foreach (User::getUserAgeIntervalList() as $index => $label) {
+            $tokens["@age_votes_$index"] = "Голоси вікової групи $label.";
+        }
+        foreach ([2025, 2026, 2027] as $year) {
+            $tokens["@votes_$year"] = "Голоси за $year рік.";
+        }
+        return $tokens;
+    }
+
+    private function loadVoteTokens(array $needed): void
+    {
+        $pollIds = (new Query())->select('pt.poll_id')->from(['pt' => PollTag::tableName()])
+            ->innerJoin(['poll' => Poll::tableName()], 'poll.id = pt.poll_id')
+            ->where(['pt.tag_id' => $this->id, 'poll.status' => Poll::POLL_STATUS_ACTIVE]);
+        $votes = (new Query())->from(['v' => PollVote::tableName()])->where(['v.poll_id' => $pollIds]);
+        $profile = (clone $votes)->leftJoin(['p' => Profile::tableName()], 'p.user_id = v.user_id AND v.is_guest = 0');
+        $needed = array_diff_key($needed, $this->voteTokens);
+        $keys = implode(' ', array_keys($needed));
+        if (strpos($keys, '@age_') !== false) {
+            $counts = (clone $profile)->select(['votes' => 'COUNT(*)', 'bucket' => Poll::voteAgeExpression()])
+                ->groupBy('bucket')->indexBy('bucket')->column();
+            $names = $rows = [];
+            foreach (User::getUserAgeIntervalList() as $index => $label) {
+                $count = (int) ($counts[$index] ?? 0);
+                $this->voteTokens["@age_votes_$index"] = $count;
+                if ($count) {
+                    $names[] = $label;
+                    $rows[] = "$label ($count)";
+                }
+            }
+            $this->voteTokens['@age_groups'] = implode(', ', $names);
+            $this->voteTokens['@age_group_count'] = count($names);
+            $this->voteTokens['@age_votes'] = implode(', ', $rows);
+        }
+        if (isset($needed['@sex_votes']) || isset($needed['@votes_male']) || isset($needed['@votes_female'])) {
+            $counts = (clone $profile)->select(['votes' => 'COUNT(*)',
+                'sex' => new Expression('CASE WHEN v.is_guest = 1 THEN v.sex_at_birth ELSE p.gender END')])
+                ->groupBy('sex')->indexBy('sex')->column();
+            $rows = [];
+            foreach ([1 => ['@votes_male', 'Чоловіки'], 2 => ['@votes_female', 'Жінки']] as $id => [$token, $label]) {
+                $count = (int) ($counts[$id] ?? 0);
+                $this->voteTokens[$token] = $count;
+                if ($count) {
+                    $rows[] = Yii::t('poll', $label) . " ($count)";
+                }
+            }
+            $this->voteTokens['@sex_votes'] = implode(', ', $rows);
+        }
+        if (strpos($keys, 'region') !== false) {
+            $regions = (clone $profile)->innerJoin(['r' => CountryRegion::tableName()],
+                'r.id = CASE WHEN v.is_guest = 1 THEN v.region_id ELSE p.region_id END
+                 AND r.country_id = CASE WHEN v.is_guest = 1 THEN v.country_id ELSE p.country_id END')
+                ->select(['r.name', 'votes' => 'COUNT(*)'])->groupBy(['r.id', 'r.name'])
+                ->orderBy(['votes' => SORT_DESC, 'r.name' => SORT_ASC, 'r.id' => SORT_ASC])->all();
+            $rows = [];
+            foreach ($regions as $region) {
+                $rows[] = Html::encode($region['name']) . ' (' . $region['votes'] . ')';
+            }
+            $this->voteTokens['@region_votes'] = implode(', ', $rows);
+            $this->voteTokens['@region_count'] = count($regions);
+            $this->voteTokens['@top_region'] = Html::encode($regions[0]['name'] ?? '');
+            $this->voteTokens['@top_region_votes'] = (int) ($regions[0]['votes'] ?? 0);
+        }
+        $start = new \DateTimeImmutable('first day of this month midnight');
+        $periods = [];
+        foreach ([-1 => ['@pmonth', '@votes_last_month'], 0 => ['@month', '@votes_this_month'],
+            1 => ['@next_month', '@votes_next_month']] as $offset => [$label, $token]) {
+            $this->voteTokens[$label] = Poll::voteMonthLabel($offset);
+            $from = $start->modify("$offset months");
+            $periods[$token] = [$from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d')];
+        }
+        foreach ([2025, 2026, 2027] as $year) {
+            $periods["@votes_$year"] = ["$year-01-01", ($year + 1) . '-01-01'];
+        }
+        $select = [];
+        foreach (array_intersect_key($periods, $needed) as $token => [$from, $to]) {
+            $name = substr($token, 1);
+            $select[$name] = new Expression("COUNT(CASE WHEN v.date_add >= :{$name}From AND v.date_add < :{$name}To THEN 1 END)",
+                [":{$name}From" => $from, ":{$name}To" => $to]);
+        }
+        if ($select) {
+            foreach ($votes->select($select)->one() as $name => $count) {
+                $this->voteTokens['@' . $name] = (int) $count;
+            }
+        }
+    }
+
     private function getStaticTextRecord(): ?TagStaticText
     {
         if (!$this->_staticTextRecordLoaded) {
@@ -535,7 +644,12 @@ class Tag extends ActiveRecord
             return null;
         }
 
-        return strtr($value, $replacements);
+        preg_match_all('/@[a-z0-9_]+/i', $value, $matches);
+        $needed = array_intersect_key(self::voteTokenDescriptions(), array_flip($matches[0]));
+        if (array_diff_key($needed, $this->voteTokens)) {
+            $this->loadVoteTokens($needed);
+        }
+        return strtr($value, $replacements + $this->voteTokens);
     }
 
     /**
@@ -562,8 +676,8 @@ class Tag extends ActiveRecord
 
         $items = [];
         foreach ($faqRecords as $faqRecord) {
-            $question = strtr((string) $faqRecord->question, $data['replacements']);
-            $answer = strtr((string) $faqRecord->answer, $data['replacements']);
+            $question = (string) $this->replaceTokens($faqRecord->question, $data['replacements']);
+            $answer = (string) $this->replaceTokens($faqRecord->answer, $data['replacements']);
 
             if (trim(strip_tags($question)) === '' || trim(strip_tags($answer)) === '') {
                 continue;

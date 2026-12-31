@@ -232,7 +232,7 @@ class Tag extends ActiveRecord
     {
         return self::voteTokenDescriptions() + [
             '@tag' => 'Назва тегу.',
-            '@related_tags' => 'До 5 тегів цієї мови, які найчастіше зустрічаються разом із поточним тегом. У дужках — кількість спільних активних опитувань.',
+            '@related_tags' => 'До 5 назв тегів через кому, за кількістю спільних активних опитувань.',
             '@countpoll' => 'Кількість активних опитувань з цим тегом.',
             '@firstdate' => 'Дата появи першого опитування за тегом.',
             '@lastdate' => 'Дата додавання найновішого опитування.',
@@ -691,9 +691,9 @@ class Tag extends ActiveRecord
                 ->limit(5)->all();
             $items = [];
             foreach ($rows as $row) {
-                $items[] = Html::encode($row['name']) . ' (' . $row['polls'] . ')';
+                $items[] = Html::encode($row['name']);
             }
-            $this->relatedTagsText = $items ? implode(', ', $items) : Yii::t('tag', 'Немає даних');
+            $this->relatedTagsText = implode(', ', $items);
         }
         return $this->relatedTagsText;
     }

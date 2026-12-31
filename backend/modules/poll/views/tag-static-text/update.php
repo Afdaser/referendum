@@ -19,11 +19,17 @@ $this->params['breadcrumbs'][] = $language->title;
     <p>
         Тут можна задати власний HTML-текст для блоку на сторінці тегу. Нижче наведено перелік змінних, які можна вставляти у текст:
     </p>
-    <ul>
-        <?php foreach ($tokens as $token => $description): ?>
-            <li><code><?= Html::encode($token); ?></code> — <?= Html::encode($description); ?></li>
+    <div class="row">
+        <?php foreach (array_chunk($tokens, (int) ceil(count($tokens) / 2), true) as $tokenColumn): ?>
+            <div class="col-md-6">
+                <ul>
+                    <?php foreach ($tokenColumn as $token => $description): ?>
+                        <li><code><?= Html::encode($token); ?></code> — <?= Html::encode($description); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         <?php endforeach; ?>
-    </ul>
+    </div>
     <p>
         Порожнє поле вилучить статичний текст для цієї підмови; відповідний блок на сторінках тегів не відображатиметься.
     </p>

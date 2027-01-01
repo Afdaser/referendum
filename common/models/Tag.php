@@ -582,7 +582,7 @@ class Tag extends ActiveRecord
                 $count = (int) ($counts[$index] ?? 0);
                 if (!$count) { continue; }
                 $percent = $ageTotal ? number_format(100 * $count / $ageTotal, 1) . '%' : '-';
-                $ageRows[] = '<tr><td>' . $demographic . '</td><th scope="row">' . Html::encode($label)
+                $ageRows[] = '<tr><th scope="row">' . Html::encode($label)
                     . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
             if ($ageRows) {
@@ -612,7 +612,7 @@ class Tag extends ActiveRecord
                 $count = (int) ($counts[$id] ?? 0);
                 if (!$count) { continue; }
                 $percent = $sexTotal ? number_format(100 * $count / $sexTotal, 1) . '%' : '-';
-                $sexRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
+                $sexRows[] = '<tr><th scope="row">'
                     . Html::encode(Yii::t('poll', $label)) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
             if ($sexRows) {
@@ -638,7 +638,7 @@ class Tag extends ActiveRecord
             $demographic = Html::encode(Yii::t('poll', 'Регіон'));
             foreach ($regions as $region) {
                 $percent = $regionTotal ? number_format(100 * (int) $region['votes'] / $regionTotal, 1) . '%' : '-';
-                $regionRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
+                $regionRows[] = '<tr><th scope="row">'
                     . Html::encode($region['name']) . '</th><td>' . (int) $region['votes'] . '</td><td>' . $percent . '</td></tr>';
             }
             if ($regionRows) {

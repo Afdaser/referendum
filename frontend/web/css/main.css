@@ -4281,6 +4281,11 @@ a.btn_read_next_var span {
 /* Таблиця вибірок: кольори й відступи успадковуємо від Bootstrap. */
 .poll-samples > .table { table-layout: fixed; min-width: 480px; margin-bottom: 0; }
 .poll-samples > .table > thead > tr > th:first-child { width: 46%; }
+.poll-samples > .table.poll-tag-statistics { min-width: 680px; }
+.poll-samples > .table.poll-tag-statistics > thead > tr > th:nth-child(1) { width: 18%; }
+.poll-samples > .table.poll-tag-statistics > thead > tr > th:nth-child(2) { width: 42%; }
+.poll-samples > .table.poll-tag-statistics > thead > tr > th:nth-child(3),
+.poll-samples > .table.poll-tag-statistics > thead > tr > th:nth-child(4) { width: 20%; }
 .table-responsive.poll-samples > .table > thead > tr > th,
 .table-responsive.poll-samples > .table > tbody > tr > th,
 .table-responsive.poll-samples > .table > tbody > tr > td,

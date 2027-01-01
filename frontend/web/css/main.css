@@ -4279,6 +4279,14 @@ a.btn_read_next_var span {
 }
 
 /* Таблиця вибірок: кольори й відступи успадковуємо від Bootstrap. */
+.table-responsive.poll-samples {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
 .poll-samples > .table { table-layout: fixed; min-width: 480px; margin-bottom: 0; }
 .poll-samples > .table > thead > tr > th:first-child { width: 46%; }
 .poll-samples > .table.poll-tag-statistics { min-width: 680px; }

@@ -110,9 +110,6 @@ class PollRegionImage
             foreach (User::getUserAgeIntervalList() as $age => $name) {
                 $add($name, $poll->getChartData(0, $age, (int) $countryId), Yii::t('poll', 'За віком'));
             }
-            if (!array_sum(array_column($rows, 'total'))) {
-                throw new \RuntimeException('Поки немає даних вибірок для цієї країни.');
-            }
             self::save($poll, $rows, $domain);
         } finally {
             Yii::$app->language = $oldLanguage;
@@ -203,6 +200,18 @@ class PollRegionImage
             ), $font, 16, 1100));
         }
         $y = 145 + count($title) * 40 + count($subtitle) * 28 + 20;
+        $overall = $poll->getChartData();
+        $participants = $overall[0]['participants'] ?? array_sum(array_column($overall, 'value'));
+        $summary = Yii::t('poll', 'Загальні результати опитування · Учасників: {count}', ['count' => $participants]);
+        $summaryY = $y;
+        $legendY = $summaryY + 42;
+        $y = $legendY;
+        $legend = [];
+        foreach ($overall as $answer) {
+            $label = $answer['option'] . ' — ' . $answer['value'] . ' (' . round($answer['percent'], 1) . '%)';
+            $legend[] = self::lines($label, $font, 18, 1040);
+            $y += count(end($legend)) * 27 + 14;
+        }
         $start = $y;
         // У широкій таблиці повторюємо групи для наступної серії стовпців.
         $bands = $multiple ? (int) ceil(count($poll->pollOptions) / 8) : 1;
@@ -219,15 +228,9 @@ class PollRegionImage
         unset($row);
         $bandHeight = $y - $start;
         $axisY = $start + $bandHeight * $bands;
-        $legendY = $axisY + ($multiple ? 42 : 65);
-        $y = $legendY;
-        $legend = [];
-        foreach ($poll->pollOptions as $option) {
-            $legend[] = self::lines($option->title, $font, 18, 1040);
-            $y += count(end($legend)) * 27 + 14;
-        }
+        $noteY = $axisY + (!$multiple && $rows ? 65 : 16);
         $note = self::lines(Yii::t('poll', 'Останнє оновлення: {date}', ['date' => gmdate('Y-m-d H:i') . ' UTC']), $font, 15, 1100);
-        $height = $y + count($note) * 24 + 25;
+        $height = $noteY + count($note) * 24 + 25;
         if ($height > 16000) {
             throw new \RuntimeException('Забагато тексту для одного зображення. Скоротіть назву або варіанти відповідей.');
         }
@@ -282,12 +285,13 @@ class PollRegionImage
                 }
                 $y += $row['height'];
             }
-            foreach ([0, 25, 50, 75, 100] as $percent) {
+            foreach ($rows ? [0, 25, 50, 75, 100] : [] as $percent) {
                 $x = 310 + $percent * 8;
                 imageline($image, $x, $axisY + 4, $x, $axisY + 10, $grid);
                 imagettftext($image, 15, 0, $x - 12, $axisY + 33, $muted, $font, $percent . '%');
             }
         }
+        $draw([$summary], 40, $summaryY, 20, 28, $bold, $ink);
         $y = $legendY;
         foreach ($legend as $i => $lines) {
             if ($multiple) {
@@ -298,7 +302,7 @@ class PollRegionImage
             $draw($lines, $multiple ? 108 : 76, $y, 18, 27, $font, $ink);
             $y += count($lines) * 27 + 14;
         }
-        $draw($note, 40, $y + 4, 15, 24, $font, $muted);
+        $draw($note, 40, $noteY + 4, 15, 24, $font, $muted);
         $path = self::path((int) $poll->id);
         FileHelper::createDirectory(dirname($path));
         $temp = tempnam(dirname($path), '.chart-');

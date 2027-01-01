@@ -1,7 +1,7 @@
 <?php
 
 return array(
-    'Загальні результати опитування · Учасників: {count}' => 'Overall poll results · Participants: {count}',
+    'Загальні результати опитування' => 'Overall poll results',
     'Приклад результатів для 100 учасників. Дані умовні.' => 'Sample results for 100 participants. Figures are illustrative.',
     'Всього вибраних відповідей: {count}' => 'Total selections: {count}',
     'Додайте щонайменше дві різні відповіді. Ліміт не може перевищувати кількість відповідей.' => 'Add at least two different answers. The limit cannot exceed the number of answers.',

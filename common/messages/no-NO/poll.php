@@ -1,7 +1,7 @@
 <?php
 
 return array(
-    'Загальні результати опитування · Учасників: {count}' => 'Samlet resultat · Antall deltakere: {count}',
+    'Загальні результати опитування' => 'Samlet resultat',
     'У якому регіоні ви проживаєте?' => 'Hvilket fylke bor du i?',
     'Оберіть регіон' => 'Velg fylke',
     'Оберіть регіон або пропустіть цей крок.' => 'Velg fylke eller hopp over dette trinnet.',

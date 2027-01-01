@@ -585,6 +585,10 @@ class Tag extends ActiveRecord
                 $ageRows[] = '<tr><td>' . $demographic . '</td><th scope="row">' . Html::encode($label)
                     . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
+            if ($ageRows) {
+                $ageRows[0] = '<tr><td rowspan="' . count($ageRows) . '">' . $demographic . '</td>'
+                    . substr($ageRows[0], 4);
+            }
             $this->voteTokens['@age_rows'] = implode('', $ageRows);
         }
         if (isset($needed['@sex_votes']) || isset($needed['@sex_rows'])
@@ -611,6 +615,10 @@ class Tag extends ActiveRecord
                 $sexRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
                     . Html::encode(Yii::t('poll', $label)) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
+            if ($sexRows) {
+                $sexRows[0] = '<tr><td rowspan="' . count($sexRows) . '">' . $demographic . '</td>'
+                    . substr($sexRows[0], 4);
+            }
             $this->voteTokens['@sex_rows'] = implode('', $sexRows);
         }
         if (strpos($keys, 'region') !== false) {
@@ -632,6 +640,10 @@ class Tag extends ActiveRecord
                 $percent = $regionTotal ? number_format(100 * (int) $region['votes'] / $regionTotal, 1) . '%' : '-';
                 $regionRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
                     . Html::encode($region['name']) . '</th><td>' . (int) $region['votes'] . '</td><td>' . $percent . '</td></tr>';
+            }
+            if ($regionRows) {
+                $regionRows[0] = '<tr><td rowspan="' . count($regionRows) . '">' . $demographic . '</td>'
+                    . substr($regionRows[0], 4);
             }
             $this->voteTokens['@region_rows'] = implode('', $regionRows);
             $this->voteTokens['@region_count'] = count($regions);

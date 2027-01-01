@@ -12,6 +12,17 @@ $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Polls'), 'url' => ['
 $this->params['breadcrumbs'][] = ['label' => $model->title, 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Update');
 ?>
+<p class="poll-public-link">
+    <?= Html::a(
+        '<span class="glyphicon glyphicon-new-window" aria-hidden="true"></span> Відкрити опитування на сайті',
+        $model->getUrl(),
+        [
+            'class' => 'btn btn-default',
+            'target' => '_blank',
+            'rel' => 'noopener noreferrer',
+        ]
+    ) ?>
+</p>
 <?= $this->render('_choice-preview-link', ['model' => $model]) ?>
 <?= $this->render('_region-image', ['model' => $model]) ?>
 

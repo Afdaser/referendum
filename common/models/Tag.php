@@ -239,14 +239,11 @@ class Tag extends ActiveRecord
             '@averagecomments' => 'Середня кількість коментарів в одному активному опитуванні.',
             '@totalcomments' => 'Сумарна кількість коментарів до активних опитувань.',
             '@popularlink' => 'Посилання на найпопулярніше опитування.',
-            '@popularname' => 'Назва найпопулярнішого опитування без посилання.',
             '@popularvotes' => 'Кількість голосів у найпопулярнішому опитуванні.',
             '@averagevotes' => 'Середня кількість голосів в опитуваннях за тегом.',
             '@ratinglink' => 'Посилання на опитування з найвищим рейтингом.',
-            '@ratingname' => 'Назва опитування з найвищим рейтингом без посилання.',
             '@rating' => 'Рейтинг найкращого опитування.',
             '@latestlink' => 'Посилання на останнє за часом опитування.',
-            '@latestname' => 'Назва останнього опитування без посилання.',
             '@latestdate' => 'Дата публікації останнього опитування.',
             '@mostcomments' => 'Кількість коментарів у найактивнішому обговоренні.',
             '@totalvotes' => 'Сумарна кількість голосів в усіх активних опитуваннях.',
@@ -399,14 +396,11 @@ class Tag extends ActiveRecord
             '@averagecomments' => $formatter->asDecimal($averageComments, 1),
             '@totalcomments' => $totalComments,
             '@popularlink' => $popularPoll ? Html::a(Html::encode($popularPoll->title), $popularPoll->getUrl()) : '',
-            '@popularname' => $popularPoll ? Html::encode($popularPoll->title) : '',
             '@popularvotes' => $popularPoll ? $popularPoll->countPollOptionsVoters : '',
             '@averagevotes' => $formatter->asDecimal($averageVotes, 1),
             '@ratinglink' => $topRatedPoll ? Html::a(Html::encode($topRatedPoll->title), $topRatedPoll->getUrl()) : '',
-            '@ratingname' => $topRatedPoll ? Html::encode($topRatedPoll->title) : '',
             '@rating' => $topRatedPoll ? $topRatedPoll->rating : '',
             '@latestlink' => $latestPoll ? Html::a(Html::encode($latestPoll->title), $latestPoll->getUrl()) : '',
-            '@latestname' => $latestPoll ? Html::encode($latestPoll->title) : '',
             '@latestdate' => $latestDate,
             '@mostcomments' => $mostComments,
             '@totalvotes' => $totalVotes,
@@ -528,16 +522,14 @@ class Tag extends ActiveRecord
             '@top_region_votes' => 'Кількість голосів у найактивнішому регіоні.',
             '@month' => 'Поточний місяць і рік.',
             '@pmonth' => 'Попередній місяць і рік.',
-            '@next_month' => 'Наступний місяць і рік.',
             '@votes_this_month' => 'Голоси за поточний місяць.',
             '@votes_last_month' => 'Голоси за попередній місяць.',
-            '@votes_next_month' => 'Голоси за наступний місяць.',
+            '@votes_two_years_ago' => 'Голоси за позаминулий рік.',
+            '@votes_last_year' => 'Голоси за минулий рік.',
+            '@votes_this_year' => 'Голоси за поточний рік.',
         ];
         foreach (User::getUserAgeIntervalList() as $index => $label) {
             $tokens["@age_votes_$index"] = "Голоси вікової групи $label.";
-        }
-        foreach ([2025, 2026, 2027] as $year) {
-            $tokens["@votes_$year"] = "Голоси за $year рік.";
         }
         return $tokens;
     }
@@ -656,14 +648,18 @@ class Tag extends ActiveRecord
         }
         $start = new \DateTimeImmutable('first day of this month midnight');
         $periods = [];
-        foreach ([-1 => ['@pmonth', '@votes_last_month'], 0 => ['@month', '@votes_this_month'],
-            1 => ['@next_month', '@votes_next_month']] as $offset => [$label, $token]) {
+        foreach ([-1 => ['@pmonth', '@votes_last_month'], 0 => ['@month', '@votes_this_month']] as $offset => [$label, $token]) {
             $this->voteTokens[$label] = Poll::voteMonthLabel($offset);
             $from = $start->modify("$offset months");
             $periods[$token] = [$from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d')];
         }
-        foreach ([2025, 2026, 2027] as $year) {
-            $periods["@votes_$year"] = ["$year-01-01", ($year + 1) . '-01-01'];
+        $currentYear = (int) date('Y');
+        foreach ([
+            '@votes_two_years_ago' => $currentYear - 2,
+            '@votes_last_year' => $currentYear - 1,
+            '@votes_this_year' => $currentYear,
+        ] as $token => $year) {
+            $periods[$token] = ["$year-01-01", ($year + 1) . '-01-01'];
         }
         $select = [];
         if (isset($needed['@last_vote_date'])) {

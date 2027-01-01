@@ -516,10 +516,13 @@ class Tag extends ActiveRecord
             '@active_polls_7d' => 'Скільки опитувань отримали голос за останні сім діб.',
             '@age_group_count' => 'Кількість представлених вікових груп.',
             '@age_votes' => 'Вікові групи та кількість голосів у кожній.',
+            '@age_rows' => 'HTML-рядки таблиці з віковими групами, кількістю голосів і відсотками.',
             '@sex_votes' => 'Статі та кількість голосів для кожної.',
+            '@sex_rows' => 'HTML-рядки таблиці зі статтю, кількістю голосів і відсотками.',
             '@votes_male' => 'Кількість голосів чоловіків.',
             '@votes_female' => 'Кількість голосів жінок.',
             '@region_votes' => 'Регіони та кількість голосів у кожному.',
+            '@region_rows' => 'HTML-рядки таблиці зі штатами або регіонами поточного піддомену.',
             '@region_count' => 'Кількість представлених регіонів.',
             '@top_region' => 'Найактивніший регіон (за рівності — перший за назвою).',
             '@top_region_votes' => 'Кількість голосів у найактивнішому регіоні.',
@@ -546,6 +549,10 @@ class Tag extends ActiveRecord
             ->where(['pt.tag_id' => $this->id, 'poll.status' => Poll::POLL_STATUS_ACTIVE]);
         $votes = (new Query())->from(['v' => PollVote::tableName()])->where(['v.poll_id' => $pollIds]);
         $profile = (clone $votes)->leftJoin(['p' => Profile::tableName()], 'p.user_id = v.user_id AND v.is_guest = 0');
+        $countryCode = $this->getCurrentVoteCountryCode();
+        $countryId = $countryCode
+            ? (int) Country::find()->select('id')->where(['iso_code' => $countryCode])->scalar()
+            : 0;
         $needed = array_diff_key($needed, $this->voteTokens);
         $keys = implode(' ', array_keys($needed));
         if (strpos($keys, '@age_') !== false) {
@@ -568,8 +575,18 @@ class Tag extends ActiveRecord
                 ?: Yii::t('tag', 'Немає даних');
             $this->voteTokens['@age_group_count'] = count($names);
             $this->voteTokens['@age_votes'] = implode(', ', $rows);
+            $ageTotal = array_sum(array_intersect_key($counts, User::getUserAgeIntervalList()));
+            $ageRows = [];
+            foreach (User::getUserAgeIntervalList() as $index => $label) {
+                $count = (int) ($counts[$index] ?? 0);
+                if (!$count) { continue; }
+                $percent = $ageTotal ? number_format(100 * $count / $ageTotal, 1) . '%' : '-';
+                $ageRows[] = '<tr><th scope="row">' . Html::encode($label) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
+            }
+            $this->voteTokens['@age_rows'] = implode('', $ageRows);
         }
-        if (isset($needed['@sex_votes']) || isset($needed['@votes_male']) || isset($needed['@votes_female'])) {
+        if (isset($needed['@sex_votes']) || isset($needed['@sex_rows'])
+            || isset($needed['@votes_male']) || isset($needed['@votes_female'])) {
             $counts = (clone $profile)->select(['votes' => 'COUNT(*)',
                 'sex' => new Expression('CASE WHEN v.is_guest = 1 THEN v.sex_at_birth ELSE p.gender END')])
                 ->groupBy('sex')->indexBy('sex')->column();
@@ -582,11 +599,21 @@ class Tag extends ActiveRecord
                 }
             }
             $this->voteTokens['@sex_votes'] = implode(', ', $rows);
+            $sexTotal = array_sum(array_intersect_key($counts, [1 => true, 2 => true]));
+            $sexRows = [];
+            foreach ([1 => ['Чоловіки', '@votes_male'], 2 => ['Жінки', '@votes_female']] as $id => [$label, $_]) {
+                $count = (int) ($counts[$id] ?? 0);
+                if (!$count) { continue; }
+                $percent = $sexTotal ? number_format(100 * $count / $sexTotal, 1) . '%' : '-';
+                $sexRows[] = '<tr><th scope="row">' . Html::encode(Yii::t('poll', $label)) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
+            }
+            $this->voteTokens['@sex_rows'] = implode('', $sexRows);
         }
         if (strpos($keys, 'region') !== false) {
             $regions = (clone $profile)->innerJoin(['r' => CountryRegion::tableName()],
                 'r.id = CASE WHEN v.is_guest = 1 THEN v.region_id ELSE p.region_id END
                  AND r.country_id = CASE WHEN v.is_guest = 1 THEN v.country_id ELSE p.country_id END')
+                ->andWhere($countryId ? ['r.country_id' => $countryId] : '0=1')
                 ->select(['r.name', 'votes' => 'COUNT(*)'])->groupBy(['r.id', 'r.name'])
                 ->orderBy(['votes' => SORT_DESC, 'r.name' => SORT_ASC, 'r.id' => SORT_ASC])->all();
             $rows = [];
@@ -594,6 +621,13 @@ class Tag extends ActiveRecord
                 $rows[] = Html::encode($region['name']) . ' (' . $region['votes'] . ')';
             }
             $this->voteTokens['@region_votes'] = implode(', ', $rows);
+            $regionTotal = array_sum(array_column($regions, 'votes'));
+            $regionRows = [];
+            foreach ($regions as $region) {
+                $percent = $regionTotal ? number_format(100 * (int) $region['votes'] / $regionTotal, 1) . '%' : '-';
+                $regionRows[] = '<tr><th scope="row">' . Html::encode($region['name']) . '</th><td>' . (int) $region['votes'] . '</td><td>' . $percent . '</td></tr>';
+            }
+            $this->voteTokens['@region_rows'] = implode('', $regionRows);
             $this->voteTokens['@region_count'] = count($regions);
             if (isset($needed['@region_percent'])) {
                 $total = (int) (clone $votes)->count();
@@ -640,6 +674,14 @@ class Tag extends ActiveRecord
                 $this->voteTokens['@' . $name] = (int) $count;
             }
         }
+    }
+
+    private function getCurrentVoteCountryCode(): ?string
+    {
+        $domain = Yii::$app->request instanceof \yii\web\Request
+            ? strtolower(Yii::$app->request->hostName)
+            : (Yii::$app->params['langDomains'][$this->language_id] ?? '');
+        return Yii::$app->params['domainCountryCodes'][$domain] ?? null;
     }
 
     private function getStaticTextRecord(): ?TagStaticText

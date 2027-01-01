@@ -577,11 +577,13 @@ class Tag extends ActiveRecord
             $this->voteTokens['@age_votes'] = implode(', ', $rows);
             $ageTotal = array_sum(array_intersect_key($counts, User::getUserAgeIntervalList()));
             $ageRows = [];
+            $demographic = Html::encode(Yii::t('poll', 'Вік'));
             foreach (User::getUserAgeIntervalList() as $index => $label) {
                 $count = (int) ($counts[$index] ?? 0);
                 if (!$count) { continue; }
                 $percent = $ageTotal ? number_format(100 * $count / $ageTotal, 1) . '%' : '-';
-                $ageRows[] = '<tr><th scope="row">' . Html::encode($label) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
+                $ageRows[] = '<tr><td>' . $demographic . '</td><th scope="row">' . Html::encode($label)
+                    . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
             $this->voteTokens['@age_rows'] = implode('', $ageRows);
         }
@@ -601,11 +603,13 @@ class Tag extends ActiveRecord
             $this->voteTokens['@sex_votes'] = implode(', ', $rows);
             $sexTotal = array_sum(array_intersect_key($counts, [1 => true, 2 => true]));
             $sexRows = [];
+            $demographic = Html::encode(Yii::t('poll', 'Стать'));
             foreach ([1 => ['Чоловіки', '@votes_male'], 2 => ['Жінки', '@votes_female']] as $id => [$label, $_]) {
                 $count = (int) ($counts[$id] ?? 0);
                 if (!$count) { continue; }
                 $percent = $sexTotal ? number_format(100 * $count / $sexTotal, 1) . '%' : '-';
-                $sexRows[] = '<tr><th scope="row">' . Html::encode(Yii::t('poll', $label)) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
+                $sexRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
+                    . Html::encode(Yii::t('poll', $label)) . '</th><td>' . $count . '</td><td>' . $percent . '</td></tr>';
             }
             $this->voteTokens['@sex_rows'] = implode('', $sexRows);
         }
@@ -623,9 +627,11 @@ class Tag extends ActiveRecord
             $this->voteTokens['@region_votes'] = implode(', ', $rows);
             $regionTotal = array_sum(array_column($regions, 'votes'));
             $regionRows = [];
+            $demographic = Html::encode(Yii::t('poll', 'Регіон'));
             foreach ($regions as $region) {
                 $percent = $regionTotal ? number_format(100 * (int) $region['votes'] / $regionTotal, 1) . '%' : '-';
-                $regionRows[] = '<tr><th scope="row">' . Html::encode($region['name']) . '</th><td>' . (int) $region['votes'] . '</td><td>' . $percent . '</td></tr>';
+                $regionRows[] = '<tr><td>' . $demographic . '</td><th scope="row">'
+                    . Html::encode($region['name']) . '</th><td>' . (int) $region['votes'] . '</td><td>' . $percent . '</td></tr>';
             }
             $this->voteTokens['@region_rows'] = implode('', $regionRows);
             $this->voteTokens['@region_count'] = count($regions);

@@ -232,7 +232,7 @@ class Tag extends ActiveRecord
     {
         return self::voteTokenDescriptions() + [
             '@tag' => 'Назва тегу.',
-            '@related_tags' => 'До 5 назв тегів через кому, за кількістю спільних активних опитувань.',
+            '@related_tags' => 'До 5 суміжних тегів як посилання на їхні сторінки, за кількістю спільних активних опитувань.',
             '@countpoll' => 'Кількість активних опитувань з цим тегом.',
             '@firstdate' => 'Дата появи першого опитування за тегом.',
             '@lastdate' => 'Дата додавання найновішого опитування.',
@@ -751,7 +751,8 @@ class Tag extends ActiveRecord
                 ->limit(5)->all();
             $items = [];
             foreach ($rows as $row) {
-                $items[] = Html::encode($row['name']);
+                $slug = rawurlencode(self::normalizeTagSlug($row['name']));
+                $items[] = Html::a(Html::encode($row['name']), '/tag/' . $slug);
             }
             $this->relatedTagsText = implode(', ', $items);
         }
